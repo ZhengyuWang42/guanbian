@@ -10,7 +10,9 @@
 
 > 居则观其象而玩其辞，动则观其变而玩其占。
 >
-> — *Book of Changes*, Great Commentary, Part I
+> *In stillness, one contemplates the images and ponders the words. In action, one observes the changes and reflects upon the divinations.*
+>
+> — *I Ching (Book of Changes), The Great Commentary, Part I*
 
 ## About Guanbian
 
