@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { apiUrl, ledgerContext } from './context';
 import { offline, publication, readData } from './offline';
-import { dateRoles, sourceFilters, sourceKinds, type SourceDetail, type SourceEntry, type SourcePage } from './source-search';
+import { sourceSortDate, dateRoles, sourceFilters, sourceKinds, type SourceDetail, type SourceEntry, type SourcePage } from './source-search';
 import { linkOnly, SourceDate } from './SourceDate';
 import { KnowledgeResults } from './KnowledgeResults';
 import { ResearchLink } from './ResearchAtlas';
@@ -39,9 +39,10 @@ function Access({ item }: { item: SourceEntry }) {
 function SourceDates({ item, detailed = false, role }: { item: SourceEntry; detailed?: boolean; role?: string | null }) {
     const primary = item.kind === 'report' ? 'issue' : 'document';
     const secondary = item.kind === 'official' ? 'observation' : item.kind === 'reference' ? 'issue' : 'node';
-    const keys = [...new Set([primary, ...(detailed ? Object.keys(dateRoles) : [role || secondary])])];
+    const sorted = detailed ? undefined : sourceSortDate(item, role);
+    const keys = [...new Set([...(sorted ? [sorted.role] : []), primary, ...(detailed ? Object.keys(dateRoles) : [role || secondary])])];
     return <dl className="source-dates">{keys.map(role => {
-        const matches = item.dates.filter(date => date.role === role);
+        const matches = item.dates.filter(date => date.role === role).sort((a, b) => b.start.localeCompare(a.start));
         if (!matches.length && role !== primary) return null;
         return <div key={role}><dt>{dateRoles[role as keyof typeof dateRoles]}</dt>
             <dd>{matches.length ? matches.map((date, index) => <div key={index}><SourceDate date={date} /></div>) : <SourceDate />}</dd></div>;
@@ -136,7 +137,7 @@ function SourceList() {
             {data.isPending && <p role="status">正在检索资料…</p>}
             {data.isError && <p role="alert" className="error">{data.error.message}</p>}
             {page && <>
-                <div className="source-results-meta"><p aria-live="polite">{page.total.toLocaleString('zh-CN')} 条结果</p>
+                <div className="source-results-meta"><p aria-live="polite">{page.total.toLocaleString('zh-CN')} 条结果 · 按日期从新到旧</p>
                 </div>
                 {!page.items.length && <p className="empty">{page.total ? '该页没有资料，请返回第一页。' : '当前条件下没有匹配资料。'}
                     {offline && ' 检索范围为本次导出。'}</p>}

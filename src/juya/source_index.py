@@ -1273,9 +1273,28 @@ def matches(row: Entry, f: SourceFilters, q: str, source: str) -> bool:
     )
 
 
+def source_sort_date(row: Entry, role: str) -> str:
+    dates = row["dates"]
+    roles = (
+        [role]
+        if role != "document"
+        else (
+            ["issue", "document"] if row["kind"] == "report" else ["document", "issue", "node", "observation"]
+        )
+    )
+    for key in roles:
+        latest = max(
+            (t["start"] for t in dates if t["role"] == key and t["precision"] != "unknown"), default=""
+        )
+        if latest:
+            return latest
+    return ""
+
+
 def source_page(index: Entry, f: SourceFilters) -> Entry:
     q, source = normalized(f.q), normalized(f.source)
     rows = [row for row in index["items"] if matches(row, f, q, source)]
+    rows.sort(key=lambda row: source_sort_date(row, f.date_role), reverse=True)
     return {
         **index,
         "items": rows[f.offset : f.offset + f.limit],

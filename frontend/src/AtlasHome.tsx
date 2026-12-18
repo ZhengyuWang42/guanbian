@@ -26,14 +26,12 @@ export function AtlasHome() {
     const highlights = primaryTurns.flatMap(id => history.items.find(item => item.milestone_id === id) ?? []);
     const otherTurns = history.items.filter(item => !primaryTurns.includes(item.milestone_id) &&
         importanceFor('history', item.milestone_id)).sort((a, b) => a.time.value.localeCompare(b.time.value));
-    const highlightsById = atlasSnapshot?.home_nodes as Record<string, AtlasNode> | undefined;
-    const find = (id: string, nodes: AtlasNode[]) => highlightsById?.[id] ?? nodes.find(node => node.id === id);
-    const recentReport = find('history-v295-vidu-s3', modelEvolution.items);
-    const model = find('history-v28-minimax-m4', modelEvolution.items);
-    const qwen = find('history-v292-qwen4-35b-a3b', modelEvolution.items);
-    const migration = find('product-v292-coze-trae-lite-plan', productHistoryEvolution.items);
-    const feature = find('product-v28-chatgpt-figma-design', productHistoryEvolution.items);
-    const design = find('product-v29-claude-design-in-app', productHistoryEvolution.items);
+    const home = atlasSnapshot?.home_nodes as Record<string, AtlasNode> | undefined;
+    const newest = (a: AtlasNode, b: AtlasNode) => (b.time?.value || '').localeCompare(a.time?.value || '');
+    const recent = (nodes: AtlasNode[]) => nodes.filter(node => node.time?.precision === 'day' && node.sources?.length)
+        .reverse().sort(newest).slice(0, 2);
+    const changes = (home ? Object.values(home) :
+        [...recent(modelEvolution.items), ...recent(productHistoryEvolution.items)]).sort(newest);
     const updates: KnowledgeUpdate[] = (atlasSnapshot?.home_updates as { items: KnowledgeUpdate[] } | undefined)?.items ??
         knowledge?.updates ?? knowledge?.research?.impact.flatMap(row =>
         row.article && row.chapter && row.state === 'edit' ? [{ ...row, article: row.article, chapter: row.chapter }] : []).slice(-3) ?? [];
@@ -61,23 +59,17 @@ export function AtlasHome() {
                 </li>)}</ol>
             </details>}
         </section>
-        {(recentReport || model || qwen || migration || feature || design) && <section className="atlas-section">
+        {!!changes.length && <section className="atlas-section">
             <h2>近期重点变化</h2>
-            <ul className="atlas-overview-news">
-                {recentReport && <li><SourceDate date={recentReport.time} />
-                    <Link to={'/models?node=' + recentReport.id}>{recentReport.title}</Link>
-                    <p>查看视频模型及权重分发，追溯开发方资料。</p></li>}
-                {model && <li><SourceDate date={model.time} /><Link to={'/models?node=' + model.id}>{model.title} 公开技术说明</Link>
-                    <p>可查看模型的架构、参数口径和权重状态。</p></li>}
-                {qwen ? <li><SourceDate date={qwen.time} /><Link to={'/models?node=' + qwen.id}>{qwen.title}</Link>
-                    <p>查看混合注意力、公开权重和参数口径。</p></li>
-                    : feature && <li><Link to={productPagePath('chatgpt', { tab: 'features' })}>{feature.title}</Link>
-                        <p>从产品主页查看设计画布及其他功能的变化。</p></li>}
-                {migration ? <li><SourceDate date={migration.time} /><Link to={productPagePath('coze', { tab: 'updates', update: migration.id })}>{migration.title}</Link>
-                    <p>查看计划生效日、用户权益和旧入口的安排。</p></li>
-                    : design && <li><Link to={productPagePath('claude-app', { tab: 'updates', update: design.id })}>{design.title}</Link>
-                        <p>查看新功能与原独立设计项目的迁移安排。</p></li>}
-            </ul>
+            <ul className="atlas-overview-news">{changes.map(node => {
+                const product = node.product;
+                const path = product ? productPagePath(product.product_id,
+                    product.role === 'product' || product.role === 'observation' ? undefined :
+                        { tab: 'updates', update: node.id }) : '/models?node=' + node.id;
+                return <li key={node.id}><SourceDate date={node.time} />
+                    <Link to={path}>{node.title}</Link>
+                    <p>{node.summary}</p></li>;
+            })}</ul>
         </section>}
         {!!updates.length && <section className="atlas-section" data-testid="recent-knowledge-edits">
             <h2>近期知识修订</h2>

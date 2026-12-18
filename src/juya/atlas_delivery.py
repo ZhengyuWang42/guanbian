@@ -10,12 +10,15 @@ from urllib.parse import quote, urlencode
 from juya.archive import sha256
 
 Entry = dict[str, Any]
-HOME_MODEL_IDS = {"history-v295-vidu-s3", "history-v28-minimax-m4", "history-v292-qwen4-35b-a3b"}
-HOME_PRODUCT_IDS = {
-    "product-v292-coze-trae-lite-plan",
-    "product-v28-chatgpt-figma-design",
-    "product-v29-claude-design-in-app",
-}
+
+
+def recent_nodes(items: list[Entry]) -> list[Entry]:
+    dated = [
+        row
+        for row in reversed(items)
+        if row.get("time") and row["time"]["precision"] == "day" and row.get("sources")
+    ]
+    return sorted(dated, key=lambda row: row["time"]["value"], reverse=True)[:2]
 
 
 def encode(item: Any) -> bytes:
@@ -203,16 +206,9 @@ class AtlasDelivery:
         return {
             **{key: atlas[key] for key in ("history", "history_titles", "presentation")},
             "home_nodes": {
-                **{
-                    row["id"]: row
-                    for row in atlas["history_preview"]["models"]["items"]
-                    if row["id"] in HOME_MODEL_IDS
-                },
-                **{
-                    row["id"]: row
-                    for row in atlas["product_history"]["items"]
-                    if row["id"] in HOME_PRODUCT_IDS
-                },
+                row["id"]: row
+                for items in (atlas["history_preview"]["models"]["items"], atlas["product_history"]["items"])
+                for row in recent_nodes(items)
             },
             "knowledge": {
                 "edition": knowledge["edition"],

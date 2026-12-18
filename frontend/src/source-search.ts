@@ -65,10 +65,21 @@ export const matchingSource = (row: SourceEntry, p: URLSearchParams) => {
             && (!from || date.end >= from) && (!to || date.start <= to)));
 };
 
+export function sourceSortDate(row: SourceEntry, role?: string | null) {
+    const roles = role && role !== 'document' ? [role] : row.kind === 'report'
+        ? ['issue', 'document'] : ['document', 'issue', 'node', 'observation'];
+    for (const key of roles) {
+        const dates = row.dates.filter(date => date.role === key && date.precision !== 'unknown');
+        if (dates.length) return dates.reduce((latest, date) => date.start > latest.start ? date : latest);
+    }
+}
+
 export function snapshotSourcePage(index: SourceIndex, p: URLSearchParams): SourcePage {
     const offset = Number(p.get('offset') || 0);
     const limit = Number(p.get('limit') || 12);
-    const rows = index.items.filter(item => matchingSource(item, p));
+    const rows = index.items.filter(item => matchingSource(item, p))
+        .map(item => ({ item, date: sourceSortDate(item, p.get('date_role'))?.start ?? '' }))
+        .sort((a, b) => b.date.localeCompare(a.date)).map(row => row.item);
     return { ...index, items: rows.slice(offset, offset + limit), total: rows.length, indexed: index.items.length, offset, limit };
 }
 
