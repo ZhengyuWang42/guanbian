@@ -1,61 +1,124 @@
-# 观变 · 人工智能演化图谱
+**Language**: **English** | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
 
-[在线浏览观变](https://guanbian.uk/)
+# Guanbian · AI Evolution Atlas
 
-一个模型首次亮相、开发者能通过 API 调用它、普通用户能在产品里用到它，可能发生在三个不同的日子。回头看一条发布新闻，怎样知道当时谁能用上什么？
+*Trace what changed. Understand why.*
 
-观变把 AI 发展史、技术原理、模型和产品放在相互关联的时间线上。你可以从一次熟悉的产品更新出发，往前追溯相关技术，也可以从一篇论文出发，看看后来的模型怎样用到了其中的想法。
+[Explore Guanbian](https://guanbian.uk/)
 
-## 从哪里开始看
+---
 
-| 如果你想知道 | 可以这样读 |
+> 居则观其象而玩其辞，动则观其变而玩其占。
+>
+> — *Book of Changes*, Great Commentary, Part I
+
+## About Guanbian
+
+When did a new AI capability become available? A paper might describe it in March, a model release might follow in June, and a product might offer it to a few customers in September. Each date answers a different question.
+
+Guanbian (观变) is a research platform for exploring how artificial intelligence evolves. It connects the history of ideas with the models and products people use. Follow a product feature back to the problem researchers set out to solve, or start with a paper and trace how its ideas found their way into practice.
+
+## What the atlas covers
+
+| Area | Questions and materials |
 | --- | --- |
-| Transformer 出现前，研究者怎样处理长序列？ | 在历史时间线上找到 Transformer，回看此前的序列模型，再读注意力机制的讲解。 |
-| 同一家公司的几个模型有什么区别？ | 从模型目录进入家族，按时间查看各版本的发布记录和技术说明。 |
-| 某个功能什么时候出现在产品里？ | 找到对应的产品更新，再对照模型发布时间，留意公告写明的平台和开放范围。 |
-| 一条说法的依据是什么？ | 从条目查看关联资料，或在来源检索中按关键词查找原文，核对日期和适用版本。 |
+| History | Which milestones changed the direction of AI research? |
+| Foundations | How do mathematics, statistics and computer science inform a method? |
+| Core techniques | Machine learning, deep learning, Transformers, generative models and multimodal systems |
+| AI engineering | Training, inference, retrieval-augmented generation, agents and engineering trade-offs |
+| Models | Model families, releases and technical approaches across labs |
+| Products | Features, use cases, access conditions and changes over time |
+| Sources | Papers, official documentation, technical reports, model cards and source code |
 
-## 怎样理解图谱中的记录
+Coverage includes OpenAI, Anthropic, Google, DeepSeek, Alibaba (Qwen), Zhipu (GLM) and Moonshot AI (Kimi), alongside other research groups, open-source communities and product teams.
 
-观变收录论文、官方公告和 [橘鸦日报](https://daily.juya.uk/) 等资料。报道提供研究线索，收录一篇报道不代表其中的说法已经核实。图谱中的技术解读与经过审核的事实记录分别维护。
+## From information to knowledge
 
-一份后来发布的技术报告可能披露更早的训练细节。要回答“当时公众知道什么”，就得区分事情发生的时间、资料公开的时间和系统收录的时间。观变的研究账本分别记录这三个时间，保留后续修订。
+**Discover → Archive → Verify → Explain → Connect → Revise**
 
-图谱仍在补充。没查到记录时，不能据此断定某项能力不存在。报道数量也不能用来给模型或机构排名。
+A report can point to a new development. To establish what changed, we look for the original paper, release notes or code, check the relevant version and record what the evidence supports. Multiple stories based on the same announcement share a single source.
 
-## 源码范围
+The atlas distinguishes verified facts, reported claims, open questions and editorial interpretations. Coverage volume says little about technical progress, and a single benchmark cannot capture everything a model or research group can do. When evidence changes, we retain the earlier record and explain the revision.
 
-这里提供 React 前端与 Python 研究服务的源码。知识正文、历史快照、研究数据库、生产配置和内部验收工具未随代码发布。需要完整内容时，请访问 [观变](https://guanbian.uk/)。
+## How the atlas works
 
-## 在本地浏览示例
+The **local research system** archives source versions, links evidence to claims and preserves revisions. It tracks three distinct times.
 
-从源码根目录运行以下命令。需要 Node.js、npm 和 Python 3.12。
+| Time | Question |
+| --- | --- |
+| Valid time | When did the change take effect? |
+| Knowledge time | When could the public first have known about it? |
+| Recorded time | When did the system record it? |
 
-~~~powershell
+A report published in June might describe an experiment from March. The distinction matters when asking what a reader could have known in April.
+
+The **public website** serves reviewed snapshots as static files. Readers can explore timelines, articles and sources without connecting to the research database.
+
+## Inside this repository
+
+```text
+guanbian/
+├── src/                # Research engine and data processing
+├── frontend/src/       # Interactive atlas and reading interface
+├── frontend/scripts/   # Demo data, build script and browser tests
+├── seeds/              # TypeScript declarations for data structures only
+└── tests/              # Offline Python tests and fixtures
+```
+
+The site’s articles, complete research database, third-party archives, private reviews and deployment configuration are excluded. [Visit the live atlas](https://guanbian.uk/) to read the full collection.
+
+## Technology stack
+
+| Layer | Tools |
+| --- | --- |
+| Research and storage | Python 3.12, SQLAlchemy, SQLite |
+| Local API | FastAPI |
+| Frontend | React, TypeScript, Vite |
+| Charts and math | Apache ECharts, KaTeX |
+| Development and testing | uv, npm, pytest, Playwright, Ruff, mypy |
+| Live site | Cloudflare Workers |
+
+## Run the fictional demo
+
+Use Python 3.12 and Node.js (22.12 or later recommended) with npm. The demo runs locally without a research database.
+
+```bash
+git clone https://github.com/ZhengyuWang42/guanbian.git
+cd guanbian
 npm --prefix frontend ci --ignore-scripts
 npm --prefix frontend run build:demo
 python -m http.server 8080 --bind 127.0.0.1 --directory frontend/demo-dist
-~~~
+```
 
-打开 [潮声实验时间轴](http://127.0.0.1:8080/#/history)，试试按住 Ctrl 滚动鼠标，再点“完整视窗”。在[模拟资料](http://127.0.0.1:8080/#/sources)中搜索“发布实验记录”，从资料详情回到对应节点。
+Open the [timeline](http://127.0.0.1:8080/#/history). A fictional team studies harbor sounds, publishes a model experiment and opens a product trial. Hold Ctrl and scroll to zoom. Select **完整视窗** to reset. In [source search](http://127.0.0.1:8080/#/sources), enter **发布实验记录** and follow the result back to the timeline.
 
-示例讲述虚构的萤港小组怎样从提出问题、发布模型实验记录走到开放产品试用。日期、机构、模型和产品均为虚构。演示范围为历史时间轴和资料检索，未提供完整模型、产品或技术目录。数据位于 [demo-events.json](frontend/scripts/demo-events.json)，修改后重新构建即可。使用 localhost 或 127.0.0.1 以支持浏览器摘要验证。
+The demo interface is in Simplified Chinese. It covers history and source search. Edit [demo-events.json](frontend/scripts/demo-events.json) and rebuild to try your own events.
 
-## 运行测试
+## Tests
 
-完成示例构建后，在根目录运行。首次安装需要联网。浏览器测试会拦截页面请求，从本地读取示例文件。Python 测试需要 uv，使用临时归档与模拟 HTTP。
+After building the demo, run these commands from the repository root in a second terminal. Python tests require uv.
 
-~~~powershell
+```bash
 npm --prefix frontend exec -- playwright install chromium
 npm --prefix frontend run test:demo
 uv sync --locked
 uv run --locked pytest -q
-~~~
+```
 
-浏览器测试覆盖图表缩放与复位、资料筛选、节点跳转、手机视口和损坏文件拒绝。Python 测试覆盖归档去重、并发锁、备份与恢复等行为。
+Playwright checks zoom, search, navigation, mobile layout and rejection of corrupted data. The Python tests exercise archiving, locking, backup and recovery.
 
-单独运行 `npm --prefix frontend run build:public` 仅生成静态客户端。依赖私有种子、归档或审核回执的维护命令无法仅凭本仓库复现。
+## Where Guanbian is headed
 
-## 许可
+We aim to document more model and product histories worldwide, explain the engineering choices behind them and make it easier to move between a technical claim and its original evidence.
 
-本仓库原创软件、配套技术文档和虚构示例数据采用 [MIT 许可证](LICENSE)。分发软件副本或其实质性部分时，请保留版权和许可声明。观变官网的知识内容与品牌素材不在此授权范围内。第三方依赖遵循各自的许可。
+## Sources and licensing
+
+The original software, accompanying technical documentation and fictional demo data use the [MIT License](LICENSE). Keep the copyright and license notices with copies or substantial portions of the software. This grant excludes the website’s research content and brand assets. Third-party materials remain subject to their respective terms.
+
+## Feedback
+
+[Open an issue](https://github.com/ZhengyuWang42/guanbian/issues) to suggest a correction, source or research topic. For corrections, please include the entry, the relevant date or version and a link to the original evidence.
+
+---
+
+**[Guanbian · 观变](https://guanbian.uk/)** · Explore how AI changes and why.
