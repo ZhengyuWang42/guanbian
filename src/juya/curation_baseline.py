@@ -52,18 +52,72 @@ def compilation_baseline(pins: dict[str, Any], target: str) -> dict[str, Any]:
 def check_inheritance(before: dict[str, Any], after: dict[str, Any]) -> None:
     """Allow new identities, never edits to existing records or their order."""
 
+    # A new product may add a complete set of identity records. Existing rows
+    # still go through the recursive comparison below, including their order.
+    products = after["product_history"]
+    prior = before["product_history"]
+    added = set(products.get("products", {})) - set(prior.get("products", {}))
+    try:
+        if added:
+            tracks = products["tracks"]
+            families = products["families"]
+            links = products["official_links"]
+            visible = after["presentation"]["products"]
+            anchors = set()
+            family_ids = set()
+            for key in added:
+                item = products["products"][key]
+                anchor = item["anchor"]
+                family = item["family"]
+                if (
+                    item["id"] != key
+                    or item["track"] != anchor
+                    or anchor in anchors
+                    or any(t["id"] == anchor for t in prior["tracks"])
+                    or [t["organization"] for t in tracks if t["id"] == anchor] != [item["organization"]]
+                    or families.get(family, {}).get("organization") != item["organization"]
+                    or key in prior["official_links"]
+                    or not links.get(key)
+                    or not links[key].get("homepage")
+                    or links[key]["homepage"] not in {source["url"] for source in item["sources"]}
+                    or key in before["presentation"]["products"]
+                    or not all((key, anchor, family, item["organization"]))
+                    or visible.count(key) != 1
+                ):
+                    raise IntegrityFailure("Incomplete new product identity")
+                anchors.add(anchor)
+                family_ids.add(family)
+            if (
+                len(tracks) != len(prior["tracks"]) + len(added)
+                or len(visible) != len(before["presentation"]["products"]) + len(added)
+                or set(links) - set(prior["official_links"]) != added
+                or not (set(families) - set(prior["families"])) <= family_ids
+            ):
+                raise IntegrityFailure("Unexpected product identity additions")
+
+    except (KeyError, TypeError, AttributeError) as exc:
+        raise IntegrityFailure("Malformed product registration") from exc
+
     def compare(old: Any, new: Any, path: str) -> None:
         if type(old) is type(new) and old == new:
             return
         if isinstance(old, dict) and isinstance(new, dict):
-            if new.keys() - old.keys() and path not in {
-                "/organizations",
-                "/model_knowledge/families",
-                "/model_knowledge/linked_nodes",
-                "/model_knowledge/generations",
-                "/milestones/model",
-                "/milestones/product",
-            }:
+            product_extension = (
+                added and group == "product_history" and path in {"/products", "/families", "/official_links"}
+            )
+            if (
+                new.keys() - old.keys()
+                and not product_extension
+                and path
+                not in {
+                    "/organizations",
+                    "/model_knowledge/families",
+                    "/model_knowledge/linked_nodes",
+                    "/model_knowledge/generations",
+                    "/milestones/model",
+                    "/milestones/product",
+                }
+            ):
                 raise IntegrityFailure(f"Unexpected inherited field: {path}")
             for key, value in old.items():
                 if key not in new:
@@ -75,8 +129,20 @@ def check_inheritance(before: dict[str, Any], after: dict[str, Any]) -> None:
         if (
             isinstance(old, list)
             and isinstance(new, list)
-            and path
-            in {"/models/items", "/models/tracks", "/items", "/daily_associations", "/profiles", "/series"}
+            and (
+                path
+                in {
+                    "/models/items",
+                    "/models/tracks",
+                    "/items",
+                    "/daily_associations",
+                    "/profiles",
+                    "/series",
+                }
+                or (
+                    added and (group, path) in {("product_history", "/tracks"), ("presentation", "/products")}
+                )
+            )
         ):
             it = iter(new)
             if all(any(row == candidate for candidate in it) for row in old):
