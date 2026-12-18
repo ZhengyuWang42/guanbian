@@ -1,0 +1,48 @@
+.reader-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+    color: #74665a;
+    font-size: .85rem;
+    padding: .7rem 0;
+}
+.reader-footer a, .reader-about address a { display: inline-flex; align-items: center; min-height: 44px; }
+.reader-about {
+    max-width: 44rem;
+    margin: clamp(2rem, 5vw, 4.5rem) auto 0;
+    color: #463b33;
+    font-size: 1.1rem;
+    line-height: 1.95;
+    overflow-wrap: anywhere;
+}
+.reader-about h1, .reader-about h2 {
+    margin: 0 0 .8rem;
+    color: #934022;
+    font-size: .95rem;
+    letter-spacing: .12em;
+    font-weight: 600;
+}
+.reader-about p { margin: .8rem 0; }
+.reader-about .about-lead, .reader-about .about-hello {
+    color: #30251e;
+    font: 600 clamp(1.6rem, 4.7vw, 2.25rem)/1.45 "Songti SC", SimSun, serif;
+    margin: 0 0 1.25rem;
+    text-wrap: balance;
+}
+.reader-about .about-hello { font-size: clamp(1.55rem, 3.9vw, 1.95rem); }
+.about-hello strong { color: #a54225; font-family: Georgia, serif; }
+.reader-about > section + section { margin-top: 2.5rem; padding-top: 2.25rem; border-top: 1px solid #e5d9cc; }
+.reader-about address { display: grid; justify-items: start; font-style: normal; font-size: 1rem; }
+.reader-about address a { max-width: 100%; text-decoration: underline; text-underline-offset: .25em; }
+.reader-about details { padding: 0; margin: 1.75rem 0 0; background: transparent; border: 0; }
+.reader-about summary { font-size: .95rem; color: #71594a; padding: .6rem 0; }
+.reader-notices { font-size: 1rem; line-height: 1.75; }
+.reader-notices h3 { margin: 1.75rem 0 .3rem; font-size: 1.05rem; }
+.reader-notices p { margin: .35rem 0; }
+.reader-notices pre { font: inherit; color: inherit; background: transparent; white-space: pre-wrap; padding: 0; }
+@media (max-width: 520px) {
+    .reader-about { font-size: 1rem; padding-inline: .35rem; }
+    .reader-about address { font-size: .92rem; }
+}

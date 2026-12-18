@@ -1,0 +1,87 @@
+"""Bind maintenance revisions to the adopted delivery, independent of directory names."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+from juya.archive import sha256
+from juya.content_workspace import IntegrityFailure, digest_object
+
+# Production adoption receipt, not a candidate-supplied hash.
+ADOPTED = {
+    "v210-7": (
+        "f98d4e3a3dee079370d2c4a83f3284b5427cb0c1d3fd341b7663974b435ea247",
+        "eccb2f549e4290d91370e5987f7eb3c4c87167fbb00e49c49c4f68896b90c57f",
+    ),
+    "v210-8": (
+        "cc9f43786bc2e6e396f5796f495bd042df8ecbe1653b47d0188db24e044ac0eb",
+        "3d9aebfdd0598f326e08bb5926a6afe89c5b186318f6f4fd2197cb81ed33200e",
+    ),
+}
+
+
+def adopted_baseline(folder: Path, receipts: Path, edition: str) -> dict[str, Any]:
+    pair, evidence = ADOPTED[edition]
+    names = ["snapshot.json", "source-index.json"]
+    names.extend(
+        f"{group}-{edition}.json"
+        for group in ("atlas-curation", "history-preview", "knowledge", "presentation", "product-history")
+    )
+    snapshot = (folder / "snapshot.json").read_bytes()
+    hashes = {name: sha256((folder / name).read_bytes()) for name in names if name != "snapshot.json"}
+    hashes["snapshot.json"] = sha256(snapshot)
+    if digest_object(hashes) != pair or sha256(receipts.read_bytes()) != evidence:
+        raise IntegrityFailure("Not the adopted baseline")
+    atlas = json.loads(snapshot)["atlas"]
+    if not isinstance(atlas, dict):
+        raise IntegrityFailure("Missing adopted atlas")
+    return atlas
+
+
+def compilation_baseline(pins: dict[str, Any], target: str) -> dict[str, Any]:
+    parent = f"v210-{int(target.split('-')[1]) - 1}"
+    if parent not in ADOPTED:
+        raise IntegrityFailure("Unregistered parent edition")
+    folder = Path(pins["baseline_delivery"])
+    baseline = adopted_baseline(folder, Path(pins["baseline_receipts"]), parent)
+    if pins["snapshot"] != sha256((folder / "snapshot.json").read_bytes()):
+        raise IntegrityFailure("Unexpected compilation snapshot")
+    return baseline
+
+
+def check_inheritance(before: dict[str, Any], after: dict[str, Any]) -> None:
+    """Allow new identities, never edits to existing records or their order."""
+
+    def compare(old: Any, new: Any, path: str) -> None:
+        if type(old) is type(new) and old == new:
+            return
+        if isinstance(old, dict) and isinstance(new, dict):
+            if new.keys() - old.keys() and path not in {
+                "/organizations",
+                "/model_knowledge/families",
+                "/model_knowledge/linked_nodes",
+                "/model_knowledge/generations",
+                "/milestones/model",
+                "/milestones/product",
+            }:
+                raise IntegrityFailure(f"Unexpected inherited field: {path}")
+            for key, value in old.items():
+                if key not in new:
+                    raise IntegrityFailure(f"Missing inherited field: {path}/{key}")
+                if not path and key in {"edition", "previous_edition", "as_of", "observed_on"}:
+                    continue
+                compare(value, new[key], f"{path}/{key}")
+            return
+        if (
+            isinstance(old, list)
+            and isinstance(new, list)
+            and path
+            in {"/models/items", "/models/tracks", "/items", "/daily_associations", "/profiles", "/series"}
+        ):
+            it = iter(new)
+            if all(any(row == candidate for candidate in it) for row in old):
+                return
+        raise IntegrityFailure(f"Changed inherited record: {path}")
+
+    for group in ("history_preview", "product_history", "knowledge", "presentation"):
+        compare(before[group], after[group], "")
