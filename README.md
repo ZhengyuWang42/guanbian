@@ -4,7 +4,7 @@
 
 *Trace what changed. Understand why.*
 
-[Explore Guanbian](https://guanbian.uk/)
+**[Explore the live atlas](https://guanbian.uk/)**
 
 ---
 
@@ -14,9 +14,10 @@
 
 ## About Guanbian
 
-When did a new AI capability become available? A paper might describe it in March, a model release might follow in June, and a product might offer it to a few customers in September. Each date answers a different question.
+Guanbian (观变) connects the history of AI research with the models and products people use. Start with a question and follow the evidence across the atlas.
 
-Guanbian (观变) is a research platform for exploring how artificial intelligence evolves. It connects the history of ideas with the models and products people use. Follow a product feature back to the problem researchers set out to solve, or start with a paper and trace how its ideas found their way into practice.
+- **What changed with the Transformer?** Find it on the [historical timeline](https://guanbian.uk/#/history), then explore [technical paradigms](https://guanbian.uk/#/paradigms) to see how attention changed the way models process sequences.
+- **When could people actually use a model?** Compare the release history of GPT models in [Models](https://guanbian.uk/#/models) with feature updates in [Products](https://guanbian.uk/#/products). Check [Sources](https://guanbian.uk/#/sources) for the dates and access conditions in the original announcements.
 
 ## What the atlas covers
 
@@ -54,6 +55,10 @@ A report published in June might describe an experiment from March. The distinct
 
 The **public website** serves reviewed snapshots as static files. Readers can explore timelines, articles and sources without connecting to the research database.
 
+## Where Guanbian is headed
+
+We aim to document more model and product histories worldwide, explain the engineering choices behind them and make it easier to move between a technical claim and its original evidence.
+
 ## Inside this repository
 
 ```text
@@ -78,7 +83,12 @@ The site’s articles, complete research database, third-party archives, private
 | Development and testing | uv, npm, pytest, Playwright, Ruff, mypy |
 | Live site | Cloudflare Workers |
 
-## Run the fictional demo
+<details>
+<summary><strong>Local demo for developers</strong></summary>
+
+This fictional dataset runs locally only. It is separate from the research published on Guanbian.
+
+### Run the fictional demo
 
 Use Python 3.12 and Node.js (22.12 or later recommended) with npm. The demo runs locally without a research database.
 
@@ -94,7 +104,7 @@ Open the [timeline](http://127.0.0.1:8080/#/history). A fictional team studies h
 
 The demo interface is in Simplified Chinese. It covers history and source search. Edit [demo-events.json](frontend/scripts/demo-events.json) and rebuild to try your own events.
 
-## Tests
+### Tests
 
 After building the demo, run these commands from the repository root in a second terminal. Python tests require uv.
 
@@ -107,9 +117,7 @@ uv run --locked pytest -q
 
 Playwright checks zoom, search, navigation, mobile layout and rejection of corrupted data. The Python tests exercise archiving, locking, backup and recovery.
 
-## Where Guanbian is headed
-
-We aim to document more model and product histories worldwide, explain the engineering choices behind them and make it easier to move between a technical claim and its original evidence.
+</details>
 
 ## Sources and licensing
 
