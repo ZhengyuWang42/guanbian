@@ -2,13 +2,29 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { HistoryHome } from './HistoryHome';
 import { ResearchAtlas, ResearchLink } from './ResearchAtlas';
 import { history } from './history-data';
-import { modelEvolution, productHistoryEvolution, type AtlasNode } from './atlas-data';
+import type { AtlasNode } from './atlas-data';
 import { atlasSnapshot } from './offline';
 import { knowledge, readingTarget, type KnowledgeUpdate } from './knowledge';
 import { productPagePath } from './product-history';
 import { importanceFor } from './presentation';
 import { SourceDate } from './SourceDate';
 import { brand } from './brand';
+
+const domains = { model: '模型演化', product: '产品演化', technology: '技术范式' };
+type Highlight = AtlasNode & {
+    domain: keyof typeof domains;
+    category: 'field' | 'lineage';
+    impact: string;
+    applications: Highlight[];
+};
+
+function highlightPath(node: Highlight) {
+    if (node.domain === 'technology') return '/paradigms?observation=' + encodeURIComponent(node.id);
+    if (node.domain === 'model') return '/models?node=' + encodeURIComponent(node.id);
+    if (!node.product) return '/products?node=' + encodeURIComponent(node.id);
+    return productPagePath(node.product.product_id, node.product.role === 'product' ? undefined :
+        { tab: 'updates', update: node.id });
+}
 
 const entries = [
     ['/history', '历史里程碑', '从早期研究走到大众使用的生成式 AI。'],
@@ -26,12 +42,10 @@ export function AtlasHome() {
     const highlights = primaryTurns.flatMap(id => history.items.find(item => item.milestone_id === id) ?? []);
     const otherTurns = history.items.filter(item => !primaryTurns.includes(item.milestone_id) &&
         importanceFor('history', item.milestone_id)).sort((a, b) => a.time.value.localeCompare(b.time.value));
-    const home = atlasSnapshot?.home_nodes as Record<string, AtlasNode> | undefined;
-    const newest = (a: AtlasNode, b: AtlasNode) => (b.time?.value || '').localeCompare(a.time?.value || '');
-    const recent = (nodes: AtlasNode[]) => nodes.filter(node => node.time?.precision === 'day' && node.sources?.length)
-        .reverse().sort(newest).slice(0, 2);
-    const changes = (home ? Object.values(home) :
-        [...recent(modelEvolution.items), ...recent(productHistoryEvolution.items)]).sort(newest);
+    const home = atlasSnapshot?.home_nodes as Record<string, Highlight> | undefined;
+    const changes = Object.values(home ?? {}).filter(node => node.impact && node.time)
+        .sort((a, b) => Number(b.category === 'field') - Number(a.category === 'field')
+            || b.time!.value.localeCompare(a.time!.value) || a.id.localeCompare(b.id));
     const updates: KnowledgeUpdate[] = (atlasSnapshot?.home_updates as { items: KnowledgeUpdate[] } | undefined)?.items ??
         knowledge?.updates ?? knowledge?.research?.impact.flatMap(row =>
         row.article && row.chapter && row.state === 'edit' ? [{ ...row, article: row.article, chapter: row.chapter }] : []).slice(-3) ?? [];
@@ -61,15 +75,19 @@ export function AtlasHome() {
         </section>
         {!!changes.length && <section className="atlas-section">
             <h2>近期重点变化</h2>
-            <ul className="atlas-overview-news">{changes.map(node => {
-                const product = node.product;
-                const path = product ? productPagePath(product.product_id,
-                    product.role === 'product' || product.role === 'observation' ? undefined :
-                        { tab: 'updates', update: node.id }) : '/models?node=' + node.id;
-                return <li key={node.id}><SourceDate date={node.time} />
-                    <Link to={path}>{node.title}</Link>
-                    <p>{node.summary}</p></li>;
-            })}</ul>
+            <ul className="atlas-overview-news">{changes.map(node =>
+                <li key={node.id}>
+                    <SourceDate date={node.time} />
+                    <small> · {node.category === 'field' ? '领域突破' : domains[node.domain]}</small>
+                    <Link to={highlightPath(node)}><strong>{node.title}</strong></Link>
+                    <p>{node.impact}</p>
+                    {node.applications.map(app => <p key={app.id}>{app.impact}</p>)}
+                    <div className="atlas-reading-jumps">
+                        <Link to={highlightPath(node)}>查看{domains[node.domain]}</Link>
+                        {node.applications.map(app => <Link key={app.id} to={highlightPath(app)}
+                            title={app.title}>查看产品应用{node.applications.length > 1 ? ' · ' + app.title : ''}</Link>)}
+                    </div>
+                </li>)}</ul>
         </section>}
         {!!updates.length && <section className="atlas-section" data-testid="recent-knowledge-edits">
             <h2>近期知识修订</h2>

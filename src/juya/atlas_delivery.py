@@ -2,6 +2,7 @@
 
 import json
 from collections import defaultdict
+from datetime import date
 from functools import lru_cache
 from gzip import compress
 from typing import Any
@@ -12,13 +13,80 @@ from juya.archive import sha256
 Entry = dict[str, Any]
 
 
-def recent_nodes(items: list[Entry]) -> list[Entry]:
-    dated = [
-        row
-        for row in reversed(items)
-        if row.get("time") and row["time"]["precision"] == "day" and row.get("sources")
-    ]
-    return sorted(dated, key=lambda row: row["time"]["value"], reverse=True)[:2]
+def recent_nodes(atlas: Entry, reviewed: Entry | None = None) -> Entry:
+    """Project reviewed milestones only. Private evidence and refs stay in the source."""
+    source = reviewed if reviewed is not None else atlas
+    config = source.get("presentation", {})
+    cutoff = config.get("as_of")
+    if not cutoff:
+        return {}
+    preview = atlas.get("history_preview", {})
+    tech = preview.get("engineering", {})
+    groups = {
+        "model": preview.get("models", {}).get("items", []),
+        "product": atlas.get("product_history", {}).get("items", []),
+        "technology": [
+            *atlas.get("engineering", {}).get("observations", []),
+            *tech.get("observations", []),
+            *tech.get("timeline", []),
+        ],
+    }
+    cards: Entry = {}
+    evidence: dict[str, set[str]] = {}
+    for domain, rows in groups.items():
+        reasons = atlas["presentation"].get("stars", {}).get(domain, {})
+        metadata = config.get("milestones", {}).get(domain, {})
+        for row in rows:
+            key = row["id"]
+            meta = metadata.get(key, {})
+            time = row.get("time") or {}
+            role = time.get("role", "")
+            if (
+                meta.get("category") not in ("field", "lineage")
+                or not reasons.get(key, "").strip()
+                or not meta.get("sources")
+                or row.get("report_id")
+                or row.get("product", {}).get("role") == "observation"
+                or any(term in role for term in ("观察", "计划", "仓库创建", "抓取"))
+                or time.get("precision") != "day"
+                or not time.get("value")
+                or time["value"] > cutoff
+            ):
+                continue
+            evidence[key] = set(meta["sources"])
+            cards[key] = {
+                **row,
+                "domain": domain,
+                "category": meta["category"],
+                "impact": reasons[key],
+                "applications": [],
+            }
+    for item in source.get("product_history", {}).get("items", []):
+        key = item["id"]
+        if key not in cards:
+            continue
+        for ref in item.get("product", {}).get("refs", []):
+            model = ref.get("id")
+            if (
+                ref.get("kind") != "model"
+                or model not in cards
+                or cards[model]["domain"] != "model"
+                or cards[model]["time"]["value"] != cards[key]["time"]["value"]
+                or not evidence[model].intersection(evidence[key])
+            ):
+                continue
+            app = cards.pop(key)
+            cards[model]["applications"].append(app)
+            if app["category"] == "field":
+                cards[model]["category"] = "field"
+            break
+    if not cards:
+        return {}
+    days = {k: date.fromisoformat(v["time"]["value"]).toordinal() for k, v in cards.items()}
+    latest = max(days.values())
+    recent = [k for k in cards if latest - days[k] < 30]
+    recent.sort(key=lambda k: (cards[k]["category"] != "field", -days[k], k))
+    return {k: cards[k] for k in recent[:4]}
 
 
 def encode(item: Any) -> bytes:
@@ -205,11 +273,7 @@ class AtlasDelivery:
         atlas, knowledge = self.atlas, self.knowledge
         return {
             **{key: atlas[key] for key in ("history", "history_titles", "presentation")},
-            "home_nodes": {
-                row["id"]: row
-                for items in (atlas["history_preview"]["models"]["items"], atlas["product_history"]["items"])
-                for row in recent_nodes(items)
-            },
+            "home_nodes": recent_nodes(atlas),
             "knowledge": {
                 "edition": knowledge["edition"],
                 "external": knowledge["external"],

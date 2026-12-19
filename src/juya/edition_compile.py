@@ -13,7 +13,7 @@ from juya.archive import sha256
 from juya.content_workspace import PROJECT, TEST_ROOT, digest_object, read_object, save_json
 from juya.impact_review import paragraph_preview
 from juya.knowledge_maintenance import checked_report, checked_source
-from juya.milestone_maintenance import FIELDS, curate
+from juya.milestone_maintenance import FIELDS, curate, reviewed_importance
 from juya.query import connection
 from juya.source_index import build_index, report_id
 
@@ -243,7 +243,7 @@ def compile_pair(
             as_of=day,
             nodes=nodes,
             base_sha256={k: digest_object(atlas[k]) for k in FIELDS},
-            importance={},
+            importance=reviewed_importance(nodes, edition),
             retained_categories={
                 k: {i: v["category"] for i, v in items.items()}
                 for k, items in atlas["presentation"]["milestones"].items()

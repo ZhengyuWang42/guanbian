@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qsl, unquote, urlsplit
 
-from juya.atlas_delivery import AtlasDelivery, Entry
+from juya.atlas_delivery import AtlasDelivery, Entry, recent_nodes
 from juya.public_projection import ID, Projection, denied_text, ids, inspect_text, inspect_tree
 
 CONTRACT = "juya-public-static-v1"
@@ -299,6 +299,8 @@ def projection(
         key: json_object(delivery.cached(key, ""))["data"]
         for key in ("start", "technology", "models", "products", "research", "model-fields", "search")
     }
+    fragments["start"]["home_nodes"] = recent_nodes(atlas, snapshot["atlas"])
+    inspect_tree(fragments["start"]["home_nodes"], denied)
     fragments["start"]["activity"] = atlas["activity"]
     fragments["sources"] = source_index
     if not policy.get("reader_mode", False):

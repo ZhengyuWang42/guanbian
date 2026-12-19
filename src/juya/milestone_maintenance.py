@@ -91,6 +91,31 @@ def append_readings(knowledge: dict[str, Any], changes: list[dict[str, Any]], re
         knowledge["articles"].append(article)
 
 
+def reviewed_importance(nodes: list[dict[str, Any]], edition: str) -> dict[str, Any]:
+    """Keep historical plans replayable. New daily nodes need a separate editorial verdict."""
+    decisions: dict[str, Any] = {}
+    if int(edition.removeprefix("v210-")) <= 10:
+        return decisions
+    for change in nodes:
+        node = change["node"]
+        domain = change["domain"]
+        review = change.get("importance_review") or {}
+        category = review.get("category")
+        reason = review.get("reason")
+        if (
+            category not in ("ordinary", "lineage", "field")
+            or not isinstance(reason, str)
+            or not reason.strip()
+        ):
+            raise ValueError(f"Missing importance review for {node['id']}")
+        if category == "ordinary":
+            continue
+        if not change.get("observations") or node.get("report_id"):
+            raise ValueError(f"Unverified milestone input: {node['id']}")
+        decisions.setdefault(domain, {})[node["id"]] = dict(action="add", category=category, reason=reason)
+    return decisions
+
+
 def curate(
     snapshot: Path,
     plan: Path,
@@ -116,6 +141,12 @@ def curate(
         or any(digest_object(atlas[key]) != draft["base_sha256"][key] for key in FIELDS)
     ):
         raise ValueError("Curation requires the exact reviewed base and paired chapter edition")
+    if int(edition.removeprefix("v210-")) > 10:
+        expected = reviewed_importance(draft["nodes"], edition)
+        for change in draft["nodes"]:
+            domain, key = change["domain"], change["node"]["id"]
+            if draft["importance"].get(domain, {}).get(key) != expected.get(domain, {}).get(key):
+                raise ValueError(f"Importance differs from review: {key}")
     preview = atlas["history_preview"]
     products = atlas["product_history"]
     presentation = atlas["presentation"]

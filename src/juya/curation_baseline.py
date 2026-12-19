@@ -98,6 +98,45 @@ def check_inheritance(before: dict[str, Any], after: dict[str, Any]) -> None:
     except (KeyError, TypeError, AttributeError) as exc:
         raise IntegrityFailure("Malformed product registration") from exc
 
+    # A new reason and its evidence must be registered together for a new identity.
+    extensions: set[str] = set()
+    for domain in ("model", "product", "technology"):
+        old_view, new_view = before["presentation"], after["presentation"]
+        reasons = new_view.get("stars", {}).get(domain, {})
+        milestones = new_view.get("milestones", {}).get(domain, {})
+        extra = reasons.keys() - old_view.get("stars", {}).get(domain, {}).keys()
+        if extra != milestones.keys() - old_view.get("milestones", {}).get(domain, {}).keys():
+            raise IntegrityFailure("Unpaired milestone and reason")
+        if not extra:
+            continue
+
+        def identities(view: dict[str, Any], domain: str) -> dict[str, Any]:
+            rows = (
+                view["product_history"]["items"]
+                if domain == "product"
+                else view["history_preview"]["models"]["items"]
+                if domain == "model"
+                else view["history_preview"]["engineering"]["timeline"]
+            )
+            return {row["id"]: row for row in rows}
+
+        prior_ids, current = identities(before, domain), identities(after, domain)
+        for key in extra:
+            row = current.get(key, {})
+            meta = milestones[key]
+            if (
+                key in prior_ids
+                or not row.get("time")
+                or row.get("report_id")
+                or not isinstance(reasons[key], str)
+                or not reasons[key].strip()
+                or meta.get("category") not in ("field", "lineage")
+                or not meta.get("sources")
+                or meta["sources"] != [ref["url"] for ref in row.get("sources", [])]
+            ):
+                raise IntegrityFailure("Invalid new milestone")
+        extensions.update((f"/stars/{domain}", f"/milestones/{domain}"))
+
     def compare(old: Any, new: Any, path: str) -> None:
         if type(old) is type(new) and old == new:
             return
@@ -108,14 +147,13 @@ def check_inheritance(before: dict[str, Any], after: dict[str, Any]) -> None:
             if (
                 new.keys() - old.keys()
                 and not product_extension
+                and not (group == "presentation" and path in extensions)
                 and path
                 not in {
                     "/organizations",
                     "/model_knowledge/families",
                     "/model_knowledge/linked_nodes",
                     "/model_knowledge/generations",
-                    "/milestones/model",
-                    "/milestones/product",
                 }
             ):
                 raise IntegrityFailure(f"Unexpected inherited field: {path}")
@@ -132,6 +170,7 @@ def check_inheritance(before: dict[str, Any], after: dict[str, Any]) -> None:
             and (
                 path
                 in {
+                    "/engineering/timeline",
                     "/models/items",
                     "/models/tracks",
                     "/items",

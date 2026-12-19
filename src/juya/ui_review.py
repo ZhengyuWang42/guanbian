@@ -304,6 +304,10 @@ def embed_html(dist: Path, snapshot: dict[str, Any]) -> str:
     js, css = asset(scripts[0]), asset(styles[0])
     if len(list((dist / "assets").iterdir())) != 2 or re.search(r"@import|url\(\s*['\"]?(?!data:)", css):
         raise ValueError("External or split assets require explicit bundling support")
+    if "atlas" in snapshot:
+        from juya.atlas_delivery import recent_nodes
+
+        snapshot = {**snapshot, "atlas": {**snapshot["atlas"], "home_nodes": recent_nodes(snapshot["atlas"])}}
     data = json.dumps(snapshot, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     js = re.sub(r"</script", r"<\\/script", js, flags=re.IGNORECASE)
     html = re.sub(r'<script\b[^>]*src="[^"]+"[^>]*></script>', "", html)
