@@ -1255,6 +1255,7 @@ def matches(row: Entry, f: SourceFilters, q: str, source: str) -> bool:
                         row.get("excerpt", ""),
                         row["publisher"],
                         row["host"],
+                        *(link["title"] for link in row.get("atlas_links", [])),
                         *row["topics"],
                     ]
                 )

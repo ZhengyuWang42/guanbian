@@ -545,6 +545,12 @@ def main() -> None:
         if args.for_publication:
             if args.action != "verify":
                 raise ValueError("Public approval applies to a completed, exact bundle")
+            from datetime import datetime
+
+            from juya.importance_queue import check_followups
+            from juya.temporal import SHANGHAI
+
+            check_followups(files, manifest, datetime.now(SHANGHAI).date())
             publication_approval(receipt, args.approval)
         if args.action == "project":
             target = args.bundle.resolve()

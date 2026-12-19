@@ -16,6 +16,7 @@ from filelock import FileLock
 
 from juya.archive import sha256
 from juya.content_workspace import IntegrityFailure, read_object, save_json
+from juya.importance_queue import record_observation
 from juya.source_index import source_url
 from juya.temporal import SHANGHAI
 
@@ -139,6 +140,8 @@ def observe(
                 row = capture(key, url, archive, policy=policy)
                 saved[key] = row
                 save_json(ledger, saved, replace=True)
+            if execute and row is not None:
+                record_observation(key, row)
             selected[key] = row if row is not None else {"key": key, "url": url, "status": "pending"}
         return {"ok": True, "execute": execute, "observations": selected}
 

@@ -281,6 +281,8 @@ def daily(
     missing = dates - archived
     cutoff = max(catalog | archived, default="")
     gaps = {d for d in missing - catalog if d < cutoff}
+    from juya.importance_queue import pending
+
     blocked = bool(retry and retry > now())
     plan = dict(
         format="juya-daily-1",
@@ -302,6 +304,7 @@ def daily(
         attempted_missing={d: attempts[d] for d in sorted(missing & attempts.keys())},
         retry_at=retry,
         blocked=blocked,
+        importance_followups=pending(),
         fixture_sha256=load_fixture(fixture)[0] if fixture else None,
         target=str(target.resolve()) if target else None,
         knowledge=frozen_inputs(root),

@@ -59,7 +59,8 @@ export const matchingSource = (row: SourceEntry, p: URLSearchParams) => {
     const to = p.get('end_date');
     return (!p.get('kind') || row.kind === p.get('kind'))
         && (p.get('include_issues') === 'true' || !row.id.startsWith('archived-issue-'))
-        && (!q || normalized([row.title, row.category, row.excerpt ?? '', row.publisher, row.host, ...row.topics].join('\n')).includes(q))
+        && (!q || normalized([row.title, row.category, row.excerpt ?? '', row.publisher, row.host, ...row.topics,
+            ...(row.atlas_links ?? []).map(link => link.title)].join('\n')).includes(q))
         && (!source || normalized([row.publisher, row.archive, row.host].join('\n')).includes(source))
         && (!(from || to) || row.dates.some(date => date.role === (p.get('date_role') || 'document')
             && (!from || date.end >= from) && (!to || date.start <= to)));
