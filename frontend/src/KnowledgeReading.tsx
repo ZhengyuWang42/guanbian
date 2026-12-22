@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { GuidePicker, ReadingGuide, QuickCheck } from './ReadingGuide';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { ExternalLink } from './AtlasDetail';
 import { SourceDate } from './SourceDate';
@@ -376,7 +377,11 @@ export function KnowledgeReading() {
                 <ResearchLink to={productPagePath(profile.id)}>产品主页</ResearchLink>
                 <ResearchLink to={productPagePath(profile.id, { tab: 'updates' })}>产品更新</ResearchLink>
             </div>}
-            {article.depth && <p className="atlas-study-lead">{familyIntroductions[article.id] ?? article.depth.lead}</p>}
+            {(article.guide || article.depth) && <p className="atlas-study-lead">
+                {article.guide?.question ?? familyIntroductions[article.id] ?? article.depth?.lead}
+            </p>}
+            {article.challenge &&
+                <GuidePicker articles={readings} labels={knowledgeLabels} current={article.id}/>}
             {!!article.depth?.prerequisites.length && <p className="atlas-study-prerequisites">前置阅读
                 {article.depth.prerequisites.map(key => <ResearchLink key={key} to={knowledgePath(key)}>{knowledgeById.get(key)?.title}</ResearchLink>)}
             </p>}
@@ -416,10 +421,13 @@ export function KnowledgeReading() {
             </details>}
         </aside>}
         <div className="atlas-study-body">
+        {article.guide && <ReadingGuide guide={article.guide} article={article}/>}
+        {article.challenge && <QuickCheck key={article.id} challenge={article.challenge}/>}
         {article.depth && <>
             <details className="atlas-study-summary"><summary>要点与阅读提示</summary>
-                {familyIntroductions[article.id] && <p>{article.depth.lead}</p>}
-                {article.paragraphs.map((text, i) => <p key={i}>{text}</p>)}
+                {(article.guide || familyIntroductions[article.id]) && <p>{article.depth.lead}</p>}
+                {article.paragraphs.map((text, i) => article.guide && (text === article.depth?.lead ||
+                    (article.kind === 'model' && article.paragraphs.length === 1)) ? null : <p key={i}>{text}</p>)}
             </details>
             {!!article.product_features?.length && <nav aria-label="产品功能" className="atlas-research-links">
                 {article.depth.chapters.map((chapter, index) => article.product_features?.includes(chapter.title) &&
@@ -468,10 +476,11 @@ export function KnowledgeReading() {
             </section>)}
         </>}
         {article.experiments?.map(experiment => <ReadingExperiment key={experiment} id={experiment} />)}
-        {import.meta.env.MODE === 'public-static' && !article.depth && !article.paragraphs.length &&
+        {import.meta.env.MODE === 'public-static' && !article.guide && !article.depth && !article.paragraphs.length &&
             <p className="notice">{article.sources.length ? '本版仅收录条目信息与来源链接，未收录正文。' :
                 '本版仅收录条目信息，未收录正文或来源链接。'}</p>}
-        {!article.depth && article.paragraphs.map((paragraph, index) => <section key={sections[index]}>
+        {!article.depth && !(article.guide && article.kind === 'model' && article.paragraphs.length === 1) &&
+            article.paragraphs.map((paragraph, index) => <section key={sections[index]}>
             <h2>{sections[index]}</h2><p>{paragraph}</p>
         </section>)}
         {!!article.model_comparisons?.length && <FamilyComparisons article={article} />}
@@ -495,9 +504,10 @@ export function KnowledgeReading() {
         </section>}
         <ReadingResearch articleId={article.id} />
         {!!article.sources.length && <section>
-            <h2>原始论文和资料</h2><ul>{article.sources.map(source => <li key={source.key}>
-                <ExternalLink url={source.url}>{source.display_title}</ExternalLink><small> · {source.publisher} · {source.kind}</small>
-                {source.access_status && source.access_status !== 'accessed' && <small> · 待取得原件或核对访问状态</small>}
+            <h2>{article.sources.some(s=>s.key==='turing-computable') ? '原始出处' : '原始论文和资料'}</h2><ul>{article.sources.map(source => <li key={source.key}>
+                <ExternalLink url={source.url}>{source.display_title}</ExternalLink>{!source.display_title.startsWith('[') && <small> · {source.publisher} · {source.kind}</small>}
+                {source.verification_note && <small> · 2026-12-22 核对时{source.verification_note}</small>}
+                {!source.verification_note && source.access_status && source.access_status !== 'accessed' && <small> · 待取得原件或核对访问状态</small>}
                 {source.section_locator && <small> · {source.section_locator}</small>}
                 {source.reading_extent && <small> · {source.reading_extent}</small>}
             </li>)}</ul>

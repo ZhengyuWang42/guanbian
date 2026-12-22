@@ -18,7 +18,7 @@ export type ReadingDiagram = { title: string; caption: string } &
     ({ nodes: [number, number, string, string, string][]; edges: [number, number, string][] } |
         { participants: string[]; messages: [number, number, string][] });
 type KnowledgeSource = AtlasSource & { key: string; publisher: string; kind?: string; license?: string;
-    license_url?: string; homepage?: string; section_locator?: string; reading_extent?: string };
+    license_url?: string; homepage?: string; verification_note?: string; section_locator?: string; reading_extent?: string };
 type Relation = { kind: KnowledgeKind; target: string; type: string; basis?: string; category?: string };
 type StudyStop = { article: string; chapter?: string; chapter_id?: string };
 export type ResearchPath = { id: string; group: string; title: string; question: string; level: KnowledgeLevel;
@@ -47,6 +47,8 @@ export type EndpointObservation = {
 };
 export type ModelGenerationComparison = { title: string; models: [string, string]; summary: string; citations: string[] };
 export type KnowledgeArticle = {
+    challenge?: import('./ReadingGuide').Challenge;
+    guide?: import('./ReadingGuide').Guide;
     id: string; kind: KnowledgeKind; target: string; title: string; english: string; domain: string;
     time: AtlasTime | null; organization: string; sources: KnowledgeSource[]; external: string[];
     relations: Relation[]; paragraphs: string[];
@@ -69,7 +71,7 @@ export type KnowledgeEdition = { edition: string; articles: KnowledgeArticle[]; 
         steps: { id: string; note: string }[] }[];
     product_log_notes?: Record<string, { summary: string; change: string }>;
     source_endpoints?: EndpointObservation[]; research?: Research; technology_groups?: Record<string, string[]>;
-    updates?: KnowledgeUpdate[] };
+    home_nodes?: Record<string, unknown>; updates?: KnowledgeUpdate[] };
 const bundledKnowledge = import.meta.env.MODE === 'atlas-live' || import.meta.env.MODE === 'snapshot'
     || import.meta.env.MODE === 'public-static' ? undefined : bundled;
 export let knowledge = (atlasSnapshot ? atlasSnapshot.knowledge : bundledKnowledge) as KnowledgeEdition | undefined;
