@@ -195,10 +195,22 @@ function focusReadingSection(id: string) {
     section?.scrollIntoView({ block: 'start' });
 }
 
-function ExtendedReading({layered,children}:{layered:boolean;children:React.ReactNode}) {
+function ProfileOverview({article}:{article:KnowledgeArticle}) {
+    const product=article.kind==='product';
+    const labels=product ? ['产品定位','主要功能与版本变化','使用场景','适用范围'] :
+        ['模型简介','技术特点与变化','应用与影响','开放范围与限制'];
+    return <div data-profile={article.kind}>
+        {article.paragraphs.map((text,i)=><section key={i}>
+            <h2>{article.paragraphs.length===2 && i===1 ? '发布与版本说明' : labels[i] ?? '补充资料'}</h2>
+            <p>{text}</p>
+        </section>)}
+    </div>;
+}
+
+function ExtendedReading({layered,children,label}:{layered:boolean;children:React.ReactNode;label?:string}) {
     if (!layered) return <>{children}</>;
     return <details data-extended className="clue-depth">
-        <summary>延伸阅读 · 背景、原理与后续发展</summary>
+        <summary>{label ?? '延伸阅读 · 背景、原理与后续发展'}</summary>
         {children}
     </details>;
 }
@@ -324,7 +336,7 @@ export function KnowledgeReading() {
             setVisibleChapter(selected);
             focusChapter(selected);
         }
-        else if (featureId) document.getElementById('feature-' + featureId)?.scrollIntoView({ block: 'start' });
+        else if (featureId) focusReadingSection('feature-' + featureId);
         else if (diagramId) document.querySelectorAll('[data-diagram], [data-experiment]').forEach(item => {
             if ([item.getAttribute('data-diagram'), item.getAttribute('data-experiment')].includes(diagramId)) {
                 const extended = item.closest<HTMLDetailsElement>('details[data-extended]');
@@ -353,6 +365,7 @@ export function KnowledgeReading() {
         };
     }, [chapters, selected]);
     if (!article) return <section className="atlas-section"><h1>本版未收录该知识条目</h1><Link to="/">返回演化总览</Link></section>;
+    const isProfile = article.reading_mode==='profile';
     const related = relatedReadings(article);
     const groups = new Map<string, typeof related>();
     for (const edge of related) {
@@ -380,20 +393,20 @@ export function KnowledgeReading() {
                 <Link to={back} state={{ restoreScroll: origin?.atlasScroll }}>{returnTo?.startsWith('/sources/')
                     ? '返回资料' : returnTo?.startsWith('/sources') ? '返回检索结果'
                     : returnTo ? '返回研究入口' : '返回' + knowledgeLabels[article.kind]}</Link>
-                {article.challenge && <GuidePicker key={article.id} articles={readings}
+                {(isProfile || article.challenge) && <GuidePicker key={article.id} articles={readings}
                     labels={knowledgeLabels} current={article.id}/>}
             </nav>
             <h1>{article.title}</h1>
             {article.english !== article.title && <p lang="en" className="atlas-detail-en">{article.english}</p>}
             <p className="atlas-reading-meta">
                 {article.domain}{article.organization && ' · ' + article.organization}{article.period && ' · ' + article.period}
-                {article.kind !== 'model' && article.time && <> · <SourceDate date={article.time} /></>}
+                {article.time && <> · <SourceDate date={article.time} /></>}
             </p>
             {profile && <div className="atlas-research-links">
                 <ResearchLink to={productPagePath(profile.id)}>产品主页</ResearchLink>
                 <ResearchLink to={productPagePath(profile.id, { tab: 'updates' })}>产品更新</ResearchLink>
             </div>}
-            {(article.guide || article.depth) && <p className="atlas-study-lead">
+            {!isProfile && (article.guide || article.depth) && <p className="atlas-study-lead">
                 {article.guide?.comparison?.question ?? article.guide?.question ?? familyIntroductions[article.id] ?? article.depth?.lead}
             </p>}
             {!!article.depth?.prerequisites.length && <p className="atlas-study-prerequisites">前置阅读
@@ -435,14 +448,18 @@ export function KnowledgeReading() {
             </details>}
         </aside>}
         <div className="atlas-study-body">
-        {article.guide && <ReadingGuide guide={article.guide} article={article}/>}
-        {article.challenge && <QuickCheck key={article.id} challenge={article.challenge}/>}
-        {article.depth && <ExtendedReading key={article.id} layered={!!article.guide?.comparison || (article.id==='history-transformer-2017' && !!article.guide)}>
-            <details className="atlas-study-summary"><summary>要点与阅读提示</summary>
+        {isProfile && <ProfileOverview article={article}/>}
+        {!isProfile && article.guide && <ReadingGuide guide={article.guide} article={article}/>}
+        {!isProfile && article.challenge && <QuickCheck key={article.id} challenge={article.challenge}/>}
+        {article.depth && <ExtendedReading key={article.id}
+            label={isProfile ? (article.kind==='model' ? '模型沿革与技术资料' : '功能与版本沿革') : undefined}
+            layered={isProfile || !!article.guide?.comparison || (article.id==='history-transformer-2017' && !!article.guide)}>
+            {!isProfile && <details className="atlas-study-summary"><summary>要点与阅读提示</summary>
                 {(article.guide || familyIntroductions[article.id]) && <p>{article.depth.lead}</p>}
                 {article.paragraphs.map((text, i) => article.guide && (text === article.depth?.lead ||
                     (article.kind === 'model' && article.paragraphs.length === 1)) ? null : <p key={i}>{text}</p>)}
-            </details>
+            </details>}
+            {isProfile && article.depth.lead && !article.paragraphs.includes(article.depth.lead) && <p>{article.depth.lead}</p>}
             {!!article.product_features?.length && <nav aria-label="产品功能" className="atlas-research-links">
                 {article.depth.chapters.map((chapter, index) => article.product_features?.includes(chapter.title) &&
                     <button key={chapter.title} type="button" className="text-button" onClick={() => focusChapter(index)}>
@@ -489,11 +506,11 @@ export function KnowledgeReading() {
                 </nav>
             </section>)}
         </ExtendedReading>}
-        {article.experiments?.map(experiment => <ReadingExperiment key={experiment} id={experiment} />)}
+        {!isProfile && article.experiments?.map(experiment => <ReadingExperiment key={experiment} id={experiment} />)}
         {import.meta.env.MODE === 'public-static' && !article.guide && !article.depth && !article.paragraphs.length &&
             <p className="notice">{article.sources.length ? '本版仅收录条目信息与来源链接，未收录正文。' :
                 '本版仅收录条目信息，未收录正文或来源链接。'}</p>}
-        {!article.depth && !(article.guide && article.kind === 'model' && article.paragraphs.length === 1) &&
+        {!isProfile && !article.depth && !(article.guide && article.kind === 'model' && article.paragraphs.length === 1) &&
             article.paragraphs.map((paragraph, index) => <section key={sections[index]}>
             <h2>{sections[index]}</h2><p>{paragraph}</p>
         </section>)}

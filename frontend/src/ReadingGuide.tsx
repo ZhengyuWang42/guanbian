@@ -15,7 +15,7 @@ export function GuidePicker({articles, labels, current}:{
     articles:KnowledgeArticle[];labels:Record<KnowledgeKind,string>;current:string
 }) {
     const [query,setQuery]=useState('');
-    const matches=articles.filter(r=>[r.title,r.english,r.guide?.comparison?.question,r.guide?.question ?? r.depth?.lead]
+    const matches=articles.filter(r=>[r.title,r.english,r.reading_mode ? r.paragraphs[0] : undefined,r.guide?.comparison?.question,r.guide?.question ?? r.depth?.lead]
         .join(' ').toLowerCase().includes(query.trim().toLowerCase()));
     return <details className="rg-picker" onKeyDown={event=>{
         if (event.key==='Escape' && event.currentTarget.open) {

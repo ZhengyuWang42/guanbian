@@ -47,6 +47,7 @@ export type EndpointObservation = {
 };
 export type ModelGenerationComparison = { title: string; models: [string, string]; summary: string; citations: string[] };
 export type KnowledgeArticle = {
+    reading_mode?: 'profile';
     challenge?: import('./ReadingGuide').Challenge;
     guide?: import('./ReadingGuide').Guide;
     id: string; kind: KnowledgeKind; target: string; title: string; english: string; domain: string;
