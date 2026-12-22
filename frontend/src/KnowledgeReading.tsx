@@ -189,8 +189,18 @@ function graphTarget(article: KnowledgeArticle) {
 
 function focusReadingSection(id: string) {
     const section = document.getElementById(id);
+    const extended = section?.closest<HTMLDetailsElement>('details[data-extended]');
+    if (extended) extended.open = true;
     section?.focus({ preventScroll: true });
     section?.scrollIntoView({ block: 'start' });
+}
+
+function ExtendedReading({layered,children}:{layered:boolean;children:React.ReactNode}) {
+    if (!layered) return <>{children}</>;
+    return <details data-extended className="clue-depth">
+        <summary>延伸阅读 · 背景、原理与后续发展</summary>
+        {children}
+    </details>;
 }
 
 function focusChapter(index: number) {
@@ -317,6 +327,8 @@ export function KnowledgeReading() {
         else if (featureId) document.getElementById('feature-' + featureId)?.scrollIntoView({ block: 'start' });
         else if (diagramId) document.querySelectorAll('[data-diagram], [data-experiment]').forEach(item => {
             if ([item.getAttribute('data-diagram'), item.getAttribute('data-experiment')].includes(diagramId)) {
+                const extended = item.closest<HTMLDetailsElement>('details[data-extended]');
+                if (extended) extended.open = true;
                 item.scrollIntoView({ block: 'start' });
             }
         });
@@ -378,7 +390,7 @@ export function KnowledgeReading() {
                 <ResearchLink to={productPagePath(profile.id, { tab: 'updates' })}>产品更新</ResearchLink>
             </div>}
             {(article.guide || article.depth) && <p className="atlas-study-lead">
-                {article.guide?.question ?? familyIntroductions[article.id] ?? article.depth?.lead}
+                {article.guide?.comparison?.question ?? article.guide?.question ?? familyIntroductions[article.id] ?? article.depth?.lead}
             </p>}
             {article.challenge &&
                 <GuidePicker articles={readings} labels={knowledgeLabels} current={article.id}/>}
@@ -423,7 +435,7 @@ export function KnowledgeReading() {
         <div className="atlas-study-body">
         {article.guide && <ReadingGuide guide={article.guide} article={article}/>}
         {article.challenge && <QuickCheck key={article.id} challenge={article.challenge}/>}
-        {article.depth && <>
+        {article.depth && <ExtendedReading key={article.id} layered={!!article.guide?.comparison || (article.id==='history-transformer-2017' && !!article.guide)}>
             <details className="atlas-study-summary"><summary>要点与阅读提示</summary>
                 {(article.guide || familyIntroductions[article.id]) && <p>{article.depth.lead}</p>}
                 {article.paragraphs.map((text, i) => article.guide && (text === article.depth?.lead ||
@@ -474,7 +486,7 @@ export function KnowledgeReading() {
                     })}
                 </nav>
             </section>)}
-        </>}
+        </ExtendedReading>}
         {article.experiments?.map(experiment => <ReadingExperiment key={experiment} id={experiment} />)}
         {import.meta.env.MODE === 'public-static' && !article.guide && !article.depth && !article.paragraphs.length &&
             <p className="notice">{article.sources.length ? '本版仅收录条目信息与来源链接，未收录正文。' :

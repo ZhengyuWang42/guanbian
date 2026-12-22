@@ -1,0 +1,35 @@
+.context-clues .clue-options { display:flex; flex-wrap:wrap; gap:.5rem; margin:1rem 0 }
+.clue-options button { cursor:pointer; font:inherit; color:#69381c; border:1px solid #cdbca7; border-radius:2rem; background:#fff; min-height:44px; padding:.35rem .9rem }
+.clue-options button[aria-pressed=true] { color:white; background:#884020; border-color:#884020 }
+.clue-options button:focus-visible { outline:3px solid #27695d; outline-offset:3px }
+.context-clues .clue-sentence { font-size:1.12em; line-height:2 }
+.clue-sentence mark { background:transparent; color:inherit; border-radius:4px; padding:0 .12em }
+.clue-sentence mark[data-lit=true] { background:#cfe7df; color:#164a40; font-weight:700 }
+.clue-sentence strong { color:#8a421e }
+.clue-map { display:grid; grid-template-columns:repeat(3,1fr); text-align:center; margin:1.2rem auto .4rem; max-width:30rem }
+.clue-map span { justify-self:center; padding:.25em .7em; background:white; border:1px solid #cebfae; border-radius:6px }
+.clue-map span[data-active=true],.clue-map span:nth-child(2) { color:white; background:#285a50; border-color:#285a50 }
+.clue-map svg { grid-column:1/-1; width:100%; height:42px; fill:none; stroke:#998b7d; stroke-dasharray:4 4 }
+.clue-map path[data-active=true] { stroke:#285a50; stroke-width:2.5; stroke-dasharray:160 }
+@media (prefers-reduced-motion:no-preference) {
+    .clue-map path[data-active=true] { animation:clue-trace .45s ease-out }
+}
+@keyframes clue-trace { from { stroke-dashoffset:160 } to { stroke-dashoffset:0 } }
+.context-clues small { color:#645c51; display:block; margin-top:.85rem }
+.clue-depth { margin:1em 0; background:#faf8f2; padding:.85em 1em; border:1px solid #d8cebe; border-radius:10px }
+.clue-depth summary { cursor:pointer; font-weight:650; color:#744022 }
+.clue-depth p { margin-top:.8em }
+
+.pair-result { border-left:4px solid #367369; background:#e7f0eb; padding:.65em 1em; color:#1b4941 }
+.pair-result p { margin:.35em 0 0; color:#373d38 }
+.pair-demo .clue-options button { flex:1 1 8em; border-radius:.6em; overflow-wrap:anywhere }
+@media (prefers-reduced-motion:no-preference) {
+    .pair-result { animation:pair-in .25s ease-out }
+}
+@keyframes pair-in { from { transform:translateY(5px); opacity:.6 } }
+.patch-demo { position:relative; width:9rem; max-width:100%; aspect-ratio:1; display:grid; margin:1em auto }
+.patch-demo svg { position:absolute; inset:0; width:100% }
+.patch-demo span { position:relative; border:1.5px solid #fff }
+.expert-demo { margin:1em auto; max-width:25rem }
+.expert-demo div { display:grid; grid-template-columns:2em 1fr 3em; align-items:center; gap:.5em }
+.expert-demo meter { width:100%; min-width:0; height:1.2em }

@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { KnowledgeArticle, KnowledgeKind } from './knowledge';
 import './reading-guide.css';
+import { CompareLesson, type Comparison } from './CompareLesson';
+import { ContextClues } from './ContextClues';
 
 export type Guide = {
     question: string; flow: [string,string,string]; example: string; mechanism: string; impact: string;
     plain?: string;
+    comparison?: Comparison;
     figures?: {number: 1|2; src:string}[];
 };
 
@@ -12,7 +15,7 @@ export function GuidePicker({articles, labels, current}:{
     articles:KnowledgeArticle[];labels:Record<KnowledgeKind,string>;current:string
 }) {
     const [query,setQuery]=useState('');
-    const matches=articles.filter(r=>[r.title,r.english,r.guide?.question ?? r.depth?.lead]
+    const matches=articles.filter(r=>[r.title,r.english,r.guide?.comparison?.question,r.guide?.question ?? r.depth?.lead]
         .join(' ').toLowerCase().includes(query.trim().toLowerCase()));
     return <details className="atlas-study-summary rg-picker">
         <summary>浏览全部知识卡 · {articles.length}</summary>
@@ -189,7 +192,51 @@ function CardTerms({guide,challenge}:{guide:Guide;challenge?:Challenge}) {
 }
 
 export function ReadingGuide({article,guide}:{article:KnowledgeArticle;guide:Guide}) {
+    if (article.id==='history-transformer-2017') return <section className="reading-guide" aria-label="从一句话理解注意力">
+        <p>{guide.plain}</p>
+        <ContextClues/>
+        <h2>模型怎样把两个词联系起来？</h2>
+        <p>读到“它”时，光看离它最近的名词，很容易选中“书包”。读完整句话，“快烂了”却能把你的注意力引回更远的“苹果”。</p>
+        <p>Transformer 读原句时，也能让每个位置参考同一句话里的其他位置。它给不同位置的信息分配不同的分量，再把信息合起来。这样，同一个“它”放进不同的句子里，就会得到不同的表示。这个过程叫<strong>自注意力</strong>。</p>
+        <h2>为什么要有多个“头”？</h2>
+        <p>想象两个人一起读这句话。一个人找出“它”可能指的东西，另一个人琢磨哪些东西会腐烂。把两条线索放在一起，就更容易判断。</p>
+        <p>模型也可以同时算出多组联系，每一组叫一个“头”，再把各组结果合起来。这就是<strong>多头注意力</strong>。刚才的分工是个比喻。每个头怎样分配注意力，由模型在训练中学得，没有人事先给它指定岗位。</p>
+        <h2>为什么它改变了机器翻译？</h2><p>{guide.impact}</p>
+        <details className="clue-depth" data-calculation>
+            <summary>深入理解 · 注意力怎样算？</summary>
+            <p>刚才讲的是原句内部的联系。翻译时还有另一种联系，写译文的一侧会回看原句，这叫<strong>交叉注意力</strong>。两者都用同样的加权方法。</p>
+            <p>{guide.example}</p><p>{guide.mechanism}</p>
+        </details>
+        {guide.figures?.length && <details className="clue-depth" data-paper-reading>
+            <summary>对照论文 · 阅读架构图和注意力图</summary>
+            {guide.figures.map(fig=><PaperFigure key={fig.number} {...fig}/>)}
+        </details>}
+    </section>;
     const lab=labs[article.id];
+    if (guide.comparison) return <section className="reading-guide" aria-label="对照示例与原理">
+        <CompareLesson key={article.id} id={article.id} caseStudy={guide.comparison}/>
+        <h2>从这个例子能看出什么？</h2>
+        <p>{guide.comparison.lesson}</p>
+        <h2>{article.kind==='model'?'怎样理解这个模型？':'为什么重要？'}</h2>
+        <p>{guide.impact}</p>
+        <details className="clue-depth" data-calculation key={article.id}>
+            <summary>深入理解 · {guide.question}</summary>
+            {guide.plain && <p>{guide.plain}</p>}
+            <CardTerms guide={guide} challenge={article.challenge}/>
+            <figure><figcaption>图解 · {article.title}</figcaption>
+                <ol>{guide.flow.map((label,i)=><li key={label}><small>0{i+1}</small>{label}</li>)}</ol>
+            </figure>
+            <p>{guide.example}</p>
+            {article.id==='history-backprop-1986' && <Backprop/>}
+            {lab && <Slider lab={lab} key={article.id}/>}
+            <p>{guide.mechanism}</p>
+            {article.kind==='model' && article.paragraphs.length===1 && <p>{article.paragraphs[0]}</p>}
+        </details>
+        {!!guide.figures?.length && <details className="clue-depth" data-paper-reading key={'paper-'+article.id}>
+            <summary>对照论文 · 原图与导读</summary>
+            {guide.figures.map(fig=><PaperFigure key={fig.number} {...fig}/>)}
+        </details>}
+    </section>;
     return <section className="reading-guide" aria-label="教学示例与原理">
         {guide.plain && <p className="rg-plain">{guide.plain}</p>}
         <CardTerms guide={guide} challenge={article.challenge}/>
