@@ -17,8 +17,15 @@ export function GuidePicker({articles, labels, current}:{
     const [query,setQuery]=useState('');
     const matches=articles.filter(r=>[r.title,r.english,r.guide?.comparison?.question,r.guide?.question ?? r.depth?.lead]
         .join(' ').toLowerCase().includes(query.trim().toLowerCase()));
-    return <details className="atlas-study-summary rg-picker">
-        <summary>浏览全部知识卡 · {articles.length}</summary>
+    return <details className="rg-picker" onKeyDown={event=>{
+        if (event.key==='Escape' && event.currentTarget.open) {
+            event.currentTarget.open=false;
+            event.currentTarget.querySelector('summary')?.focus();
+        }
+    }}>
+        <summary>浏览全部知识卡</summary>
+        <div className="rg-picker-panel">
+        <small>共 {articles.length} 张知识卡</small>
         <input type="search" aria-label="搜索知识卡" placeholder="按名称或问题查找" value={query}
             onChange={e=>setQuery(e.target.value)}/>
         <select aria-label="选择知识卡" value={matches.some(r=>r.id===current)?current:''}
@@ -28,6 +35,7 @@ export function GuidePicker({articles, labels, current}:{
                 {matches.filter(r=>r.kind===kind).map(r=><option key={r.id} value={r.id}>{r.title}</option>)}
             </optgroup>)}
         </select>
+        </div>
     </details>;
 }
 

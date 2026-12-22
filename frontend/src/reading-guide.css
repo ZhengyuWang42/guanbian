@@ -1,5 +1,16 @@
 .rg-picker input[type=search],.rg-picker select { display:block; width:100%; max-width:100%; min-width:0; padding:8px; margin:10px 0 }
-.rg-picker { max-width:46rem; margin:10px 0; font-size:1rem; min-width:0 }
+.rg-navigation { display:flex; align-items:baseline; flex-wrap:wrap; gap:0 .6rem; container-type:inline-size }
+.rg-navigation .rg-picker { margin:0 0 0 auto; padding:0; border:0; background:none; min-width:0; width:9em; max-width:100%; font-size:.9rem }
+.rg-navigation .rg-picker > summary { display:flex; align-items:center; justify-content:flex-end; gap:.55em; min-height:44px; cursor:pointer; font-weight:400; color:#815338; list-style:none }
+.rg-picker > summary::-webkit-details-marker { display:none }
+.rg-picker > summary::after { content:""; width:.43em; height:.43em; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:translateY(-.12em) rotate(45deg); margin-right:.2em }
+.rg-picker[open] > summary::after { transform:translateY(.12em) rotate(225deg) }
+.rg-picker > summary:hover { text-decoration:underline }
+.rg-picker-panel { box-sizing:border-box; width:min(100cqi,28rem); margin-left:calc(100% - min(100cqi,28rem)); padding:.65rem 1rem; background:#f7f3eb; border:1px solid #e5d8c7; border-radius:.65rem }
+.rg-picker-panel small { color:#675b4f }
+@container (max-width:320px) {
+    .rg-navigation > a,.rg-navigation .rg-picker { font-size:.83rem }
+}
 .rg-paper .rg-zoom { display:block; background:white; padding:10px; border:1px solid #dfd8cd; border-radius:8px; margin:14px auto; width:100%; cursor:zoom-in; color:#89441f; font-size:.9rem }
 .rg-paper img { width:100%; display:block; height:auto; margin:auto; max-width:660px }
 .rg-paper[data-paper-figure="1"] .rg-zoom img { max-width:420px }

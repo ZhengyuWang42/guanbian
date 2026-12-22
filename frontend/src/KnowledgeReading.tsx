@@ -376,9 +376,13 @@ export function KnowledgeReading() {
         .sort((a, b) => Number(suggestedTerms.includes(b.term)) - Number(suggestedTerms.includes(a.term))).slice(0, 6) ?? [];
     return <article id="reading-top" className="atlas-reading" data-testid="knowledge-reading">
         <header>
-            <Link to={back} state={{ restoreScroll: origin?.atlasScroll }}>{returnTo?.startsWith('/sources/')
-                ? '返回资料' : returnTo?.startsWith('/sources') ? '返回检索结果'
-                : returnTo ? '返回研究入口' : '返回' + knowledgeLabels[article.kind]}</Link>
+            <nav className="rg-navigation" aria-label="知识卡导航">
+                <Link to={back} state={{ restoreScroll: origin?.atlasScroll }}>{returnTo?.startsWith('/sources/')
+                    ? '返回资料' : returnTo?.startsWith('/sources') ? '返回检索结果'
+                    : returnTo ? '返回研究入口' : '返回' + knowledgeLabels[article.kind]}</Link>
+                {article.challenge && <GuidePicker key={article.id} articles={readings}
+                    labels={knowledgeLabels} current={article.id}/>}
+            </nav>
             <h1>{article.title}</h1>
             {article.english !== article.title && <p lang="en" className="atlas-detail-en">{article.english}</p>}
             <p className="atlas-reading-meta">
@@ -392,8 +396,6 @@ export function KnowledgeReading() {
             {(article.guide || article.depth) && <p className="atlas-study-lead">
                 {article.guide?.comparison?.question ?? article.guide?.question ?? familyIntroductions[article.id] ?? article.depth?.lead}
             </p>}
-            {article.challenge &&
-                <GuidePicker articles={readings} labels={knowledgeLabels} current={article.id}/>}
             {!!article.depth?.prerequisites.length && <p className="atlas-study-prerequisites">前置阅读
                 {article.depth.prerequisites.map(key => <ResearchLink key={key} to={knowledgePath(key)}>{knowledgeById.get(key)?.title}</ResearchLink>)}
             </p>}
