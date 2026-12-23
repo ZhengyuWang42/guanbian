@@ -3,7 +3,7 @@ import { detailAnchor, safeSourceUrl, type SelectAtlasNode } from './AtlasDetail
 import { kindLabels, positionedTime, type AtlasNode, type AtlasTrack } from './atlas-data';
 import { modelRole, parameterText, roleLabels, type ModelKnowledge } from './model-history';
 import { SourceDate } from './SourceDate';
-import { importanceFor } from './presentation';
+import { nodeImportance } from './presentation';
 
 const pageSize = 24;
 const units = { M: 0.001, B: 1, T: 1000, '亿': 0.1 };
@@ -74,7 +74,7 @@ export function ModelCatalog({ models, tracks, selected, onSelect, onLocate, onF
                 const generation = knowledge?.generations[node.model?.generation ?? ''];
                 return <tr key={node.id} data-model-row={node.id}>
                     <td><button className="text-button atlas-node-label" type="button" aria-pressed={node.id === selected}
-                        data-important={!!importanceFor('model', node.id) || undefined}
+                        data-important={!!nodeImportance(node) || undefined}
                         onClick={event => onSelect(node.id, detailAnchor(event.currentTarget, event))}>{node.english || node.title}</button>
                         <small>{displayLabel(node.organization, knowledge ? roleLabels[modelRole(node)] : kindLabels[node.kind], publicStatus(node.status))}</small>
                         {positionedTime(node.time) !== undefined && <button type="button" onClick={() => onLocate(node)}>定位到时间轴</button>}</td>

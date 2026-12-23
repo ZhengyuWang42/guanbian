@@ -9,7 +9,7 @@ import { productBacklinks, withProductKnowledge, type ProductKnowledge, type Pro
 import { decimalYear } from './history-data';
 import { atlasSnapshot } from './offline';
 import { addReading, knowledge } from './knowledge';
-import { nodeImportance } from './presentation';
+import { nodeImportance, termFor } from './presentation';
 
 export type DatePrecision = 'day' | 'month' | 'year' | 'upper_bound' | 'unknown';
 export type AtlasTime = { value: string; precision: DatePrecision; role: string };
@@ -23,6 +23,8 @@ export type AtlasNode = {
     title: string;
     english: string;
     label?: string;
+    withinSeries?: boolean;
+    searchNames?: string[];
     organization: string;
     kind: AtlasKind;
     product?: ProductNotes;
@@ -118,13 +120,19 @@ export function refreshAtlasData() {
     };
     organizations = [...new Set(modelEvolution.tracks.flatMap(track => track.organization ?? []))];
     const base = (atlasSnapshot?.engineering ?? engineeringSeed) as Omit<typeof engineering, 'timeline'>;
+    const named = (node: AtlasNode): AtlasNode => {
+        const term = termFor(node.id);
+        if (!term) return node;
+        return { ...node, label: term.title, title: term.title, english: term.english,
+            searchNames: [node.title, node.english, ...term.aliases] };
+    };
     const observations = [...base.observations,
-        ...(activity?.items ?? []).filter(node => node.collection === 'engineering'), ...historyPreview?.engineering?.observations ?? []];
+        ...(activity?.items ?? []).filter(node => node.collection === 'engineering'), ...historyPreview?.engineering?.observations ?? []].map(named);
     engineering = {
         ...base,
         tracks: [...base.tracks, ...historyPreview?.engineering?.tracks ?? []],
         observations,
-        timeline: [...observations, ...historyPreview?.engineering?.timeline ?? []],
+        timeline: [...observations, ...(historyPreview?.engineering?.timeline ?? []).map(named)],
     };
 }
 

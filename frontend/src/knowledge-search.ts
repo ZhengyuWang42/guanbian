@@ -1,9 +1,9 @@
 import { atlasSnapshot } from './offline';
 import { engineering, modelEvolution, modelKnowledge, productHistoryEvolution, productKnowledge, type AtlasNode } from './atlas-data';
 import { history } from './history-data';
-import { knowledge, knowledgePath, nodePath, readingTarget, readings, type KnowledgeArticle, type ReadingBlock } from './knowledge';
+import { namedReading, knowledge, knowledgePath, nodePath, readingTarget, readings, type KnowledgeArticle, type ReadingBlock } from './knowledge';
 import { productPagePath, productUpdates } from './product-history';
-import { series } from './presentation';
+import { series, reviewedAbbreviations } from './presentation';
 import { modelRole } from './model-history';
 
 export const searchKinds = {
@@ -55,7 +55,8 @@ function buildDocuments() {
     const rows: Document[] = [];
     const productsByAnchor = new Map(Object.values(productKnowledge?.products ?? {}).map(row => [row.anchor, row.id]));
     const articles = new Set(readings.map(article => article.kind + '/' + article.target));
-    for (const article of (atlasSnapshot?.search_articles as KnowledgeArticle[] | undefined) ?? readings) {
+    for (const raw of (atlasSnapshot?.search_articles as KnowledgeArticle[] | undefined) ?? readings) {
+        const article = namedReading(raw);
         const sourceNames = article.sources.flatMap(source => [source.publisher, source.display_title]);
         const primarySeries = series.find(item => article.family_tracks?.includes(item.tracks[0]));
         const names = [article.english, ...article.aliases ?? [], ...namesByTopic[article.id] ?? [],
@@ -108,8 +109,10 @@ function buildDocuments() {
         rows.push({ id: item.id, title: item.title, kind: 'technology', group: item.track, names: [item.english],
             path: nodePath('technology', item.id), summary: item.summary, status: item.status });
     }
-    for (const item of engineering.observations) {
-        rows.push({ id: item.id, title: item.title, kind: 'technology', group: item.organization, names: [item.english],
+    const observations = new Set(engineering.observations);
+    for (const item of engineering.timeline) {
+        if (!item.searchNames && !observations.has(item)) continue;
+        rows.push({ id: item.id, title: item.title, kind: 'technology', group: item.organization, names: [item.english, ...item.searchNames ?? []],
             path: '/paradigms?' + new URLSearchParams({ observation: item.id }), summary: item.summary, status: item.status,
             date: item.time?.value, rank: -12 });
     }
@@ -179,7 +182,9 @@ function modelById() {
     return models ??= new Map(modelEvolution.items.map(item => [item.id, item]));
 }
 let documents: Indexed[] | undefined;
+let shortTerms = reviewedAbbreviations();
 export function refreshKnowledgeSearch() {
+    shortTerms = reviewedAbbreviations();
     models = undefined;
     documents = undefined;
 }
@@ -187,6 +192,7 @@ export function refreshKnowledgeSearch() {
 function matchSearch(query: string, reduced: string, words: string[], item: Indexed) {
     if (item.terms[0] === query) return [120, '名称'] as const;
     if (item.terms.includes(query) || (reduced.length > 2 && item.compact.includes(reduced))) return [100, '名称或别名'] as const;
+    if (shortTerms.has(query) && !item.searchable.split(/[^a-z0-9]+/).includes(query)) return [0, ''] as const;
     if (item.terms.some(term => term.startsWith(query))) return [80, '名称前缀'] as const;
     if (item.terms.some(term => term.includes(query))) return [62, '标题'] as const;
     if (item.context.includes(query)) return [45, '摘要或关联'] as const;

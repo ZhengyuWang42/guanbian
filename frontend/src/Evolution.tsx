@@ -13,7 +13,7 @@ import { productBacklinks } from './product-history';
 import { addReading, familyReadings, hasInteractiveKnowledge, knowledgePath } from './knowledge';
 import { ReadingDirectory } from './KnowledgeReading';
 import { ModelComparison, ProductComparison } from './KnowledgeComparison';
-import { mainSeriesTracks, importanceFor, series } from './presentation';
+import { mainSeriesTracks, nodeImportance, inSeries, series } from './presentation';
 import { ResearchLink } from './ResearchAtlas';
 import { useAtlasViewState } from './view-state';
 
@@ -72,16 +72,17 @@ function LegacyEvolution({ mode, organization }: { mode: 'model' | 'product'; or
         !layer && (!selectedTrack || featuredTracks.has(selectedTrack));
     const seriesScope = chosenSeries ? new Set(chosenSeries.tracks) : mainScope ? featuredTracks : undefined;
     const importantOnly = read('focus') === 'important';
-    const items = filterEvolution(collection, filter).filter(node => {
+    const scopedItems = model && (chosenSeries || filter.track) ? collection.items.map(inSeries) : collection.items;
+    const items = filterEvolution({ ...collection, items: scopedItems }, filter).filter(node => {
         const content = node.report_id ? 'report' : node.reference_edition ? 'historical' : 'curated';
         return (!layer || layer === content) && (!seriesScope || seriesScope.has(node.track));
     });
     const selected = items.find(node => node.id === selection)
-        ?? (knowledge ? collection.items.find(node => node.id === selection &&
+        ?? (knowledge ? scopedItems.find(node => node.id === selection &&
             (!organization || node.organization === organization)) : undefined);
     const timelineItems = items.filter(node => catalog || !folded.includes(node.organization) || !knowledge);
     const shown = knowledge ? timelineItems.filter(node => {
-        const important = !!importanceFor('model', node.id);
+        const important = !!nodeImportance(node);
         const inLevel = inModelLevel(node, level, knowledge) || level === 'generations' && important;
         return inLevel && (!importantOnly || important);
     }) : items;

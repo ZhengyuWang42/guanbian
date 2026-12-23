@@ -1,3 +1,4 @@
+import { termFor } from './presentation';
 import bundled from '../../seeds/knowledge-v295-2.json';
 import type { AtlasDetailData, AtlasSource } from './AtlasDetail';
 import type { AtlasTime } from './atlas-data';
@@ -77,7 +78,14 @@ const bundledKnowledge = import.meta.env.MODE === 'atlas-live' || import.meta.en
     || import.meta.env.MODE === 'public-static' ? undefined : bundled;
 export let knowledge = (atlasSnapshot ? atlasSnapshot.knowledge : bundledKnowledge) as KnowledgeEdition | undefined;
 export let hasInteractiveKnowledge = knowledge?.source_endpoints !== undefined;
-export let readings = knowledge?.articles ?? [];
+export function namedReading(article: KnowledgeArticle): KnowledgeArticle {
+    if (article.kind !== 'history' && article.kind !== 'technology') return article;
+    const term = termFor(article.target);
+    if (!term) return article;
+    return { ...article, title: term.title,
+        aliases: [...new Set([...(article.aliases ?? []), article.title, term.english, ...term.aliases])] };
+}
+export let readings = (knowledge?.articles ?? []).map(namedReading);
 export let knowledgeById = new Map(readings.map(article => [article.id, article]));
 export let familyReadings = readings.filter(article => article.family_tracks?.length);
 export const knowledgeLabels: Record<KnowledgeKind, string> = {
@@ -109,7 +117,7 @@ let linksByArticle: Map<string, ReadingRelation[]> | undefined;
 export function refreshKnowledge() {
     knowledge = atlasSnapshot?.knowledge as KnowledgeEdition | undefined;
     hasInteractiveKnowledge = knowledge?.source_endpoints !== undefined;
-    readings = knowledge?.articles ?? [];
+    readings = (knowledge?.articles ?? []).map(namedReading);
     knowledgeById = new Map(readings.map(article => [article.id, article]));
     familyReadings = readings.filter(article => article.family_tracks?.length);
     linksByArticle = undefined;

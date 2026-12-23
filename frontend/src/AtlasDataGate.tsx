@@ -91,8 +91,8 @@ function LiveAtlas({ children }: { children: ReactNode }) {
     useLayoutEffect(() => {
         if (!version || !loaded || active === identity) return;
         setAtlasSnapshot(combine(payloads.map(query => query.data!)), version);
-        refreshKnowledge();
         refreshPresentation();
+        refreshKnowledge();
         refreshAtlasData();
         refreshHistory();
         refreshKnowledgeSearch();

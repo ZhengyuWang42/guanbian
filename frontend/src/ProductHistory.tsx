@@ -12,7 +12,7 @@ import { ModelOrganizations } from './ModelOrganizations';
 import { ResearchLink } from './ResearchAtlas';
 import { useAtlasViewState } from './view-state';
 import { displayLabel, updateTitle } from './display-label';
-import { featuredProducts, importanceFor } from './presentation';
+import { featuredProducts, importanceFor, inSeries } from './presentation';
 
 const levels: [ProductLevel, string][] = [
     ['evolution', '重点产品演化'], ['features', '完整产品演化'], ['materials', '全部资料'],
@@ -124,13 +124,14 @@ export function ProductHistory({ knowledge, organization }: { knowledge: Product
         (!state || (product.state ?? '状态待核') === state));
     const products = choices.filter(product => !selectedProduct || selectedProduct === product.id);
     const trackSet = new Set(products.map(product => product.track));
-    const filtered = productHistoryEvolution.items.filter(node => includesOrg(node.organization) &&
+    const scopedItems = family || selectedProduct ? productHistoryEvolution.items.map(inSeries) : productHistoryEvolution.items;
+    const filtered = scopedItems.filter(node => includesOrg(node.organization) &&
         (!family && !selectedProduct && !category && !kind && !productKind && !state || trackSet.has(node.track)) &&
         (!layer || (layer === 'report' ? !!node.report_id : layer === 'historical' ? !!node.reference_edition && !node.report_id : !node.reference_edition && !node.report_id)));
     const visible = filtered.filter(node => !folded.includes(node.organization) &&
-        (!importantOnly || !!importanceFor('product', node.id)) &&
-        (inProductLevel(node, level) || level === 'evolution' && !!importanceFor('product', node.id)) &&
-        (!globalFocus || level !== 'evolution' || !!importanceFor('product', node.id) ||
+        (!importantOnly || !!importanceFor('product', node.id, node.withinSeries)) &&
+        (inProductLevel(node, level) || level === 'evolution' && !!importanceFor('product', node.id, node.withinSeries)) &&
+        (!globalFocus || level !== 'evolution' || !!importanceFor('product', node.id, node.withinSeries) ||
             node.product?.role === 'product' && featuredProducts.has(node.product.product_id)));
     const visibleTracks = new Set(visible.map(node => node.track));
     const lanes = productHistoryEvolution.tracks.filter(track => visibleTracks.has(track.id));
@@ -155,7 +156,7 @@ export function ProductHistory({ knowledge, organization }: { knowledge: Product
         ? { ...node, label: grouped.has(node.track) && !node.report_id
             ? displayLabel(node.english, updateTitle(node.english, node.title)) : node.title }
         : node);
-    const selected = productHistoryEvolution.items.find(node => node.id === read('node') && (!organization || node.organization === organization));
+    const selected = scopedItems.find(node => node.id === read('node') && (!organization || node.organization === organization));
 
     function change(values: Record<string, string>) {
         const next = new URLSearchParams(params);

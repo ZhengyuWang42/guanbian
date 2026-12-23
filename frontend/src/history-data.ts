@@ -4,7 +4,7 @@ import type { AtlasDetailData } from './AtlasDetail';
 import { precisionLabels } from './SourceDate';
 import { atlasSnapshot } from './offline';
 import { addReading, knowledgePath, readings, relatedReadings } from './knowledge';
-import { importanceFor } from './presentation';
+import { importanceFor, termFor } from './presentation';
 export type Milestone = typeof raw.items[number];
 type HistoryDirections = { order: string[]; assignments: Record<string, string>; legacy_ids: string[] };
 const legacyDirection = '智能体及机器人';
@@ -30,7 +30,10 @@ function buildHistory() {
             limitations: article.paragraphs[3] ?? '', sources: [], fact_status: 'research_pending',
             editorial_status: 'research_pending', curation: { level: 'featured', reason: '', impact: '' },
             related: [], juya_event_id: null, content_version: 1, reviews: [],
-        }))].sort((a, b) => a.time.value.localeCompare(b.time.value)),
+        }))].map(row => {
+            const term = termFor(row.milestone_id);
+            return term ? { ...row, title: term.title, short_label: term.title } : row;
+        }).sort((a, b) => a.time.value.localeCompare(b.time.value)),
     };
 }
 export let history = buildHistory();

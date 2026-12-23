@@ -47,7 +47,7 @@ export function ProductPage() {
     const product = productKnowledge?.products[id ?? ''];
     const nodes = useMemo(() => product ? productHistoryEvolution.items.filter(
         node => node.product?.product_id === product.id) : [], [product]);
-    const updates = useMemo(() => product ? productUpdates(product, nodes, key => !!importanceFor('product', key)) : [],
+    const updates = useMemo(() => product ? productUpdates(product, nodes, key => !!importanceFor('product', key, true)) : [],
         [product, nodes]);
     const byUpdateId = useMemo(() => new Map(updates.flatMap(row => row.aliases.map(key => [key, row]))), [updates]);
     const article = product && knowledgeById.get('product-' + product.anchor);
@@ -245,7 +245,7 @@ export function ProductPage() {
                 <summary>{feature.title}</summary><p>{feature.summary}</p>
                 <ul className="product-feature-events">{[...feature.events].sort((a, b) => a.time.value.localeCompare(b.time.value)).map(event =>
                     <li key={event.node} data-feature-node={event.node}><SourceDate date={event.time} /> · <Link
-                        className="atlas-node-label" data-important={!!importanceFor('product', event.node) || undefined}
+                        className="atlas-node-label" data-important={!!importanceFor('product', event.node, true) || undefined}
                         to={updateLink(event.node)} state={origin}>{event.title}</Link>
                         <p>{event.description}</p>{event.scope && <small>{event.scope}</small>}
                         <p><ExternalLink url={event.url}>原始资料</ExternalLink></p></li>)}</ul>
