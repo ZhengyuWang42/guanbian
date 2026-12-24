@@ -54,6 +54,8 @@ export type KnowledgeArticle = {
     id: string; kind: KnowledgeKind; target: string; title: string; english: string; domain: string;
     time: AtlasTime | null; organization: string; sources: KnowledgeSource[]; external: string[];
     relations: Relation[]; paragraphs: string[];
+    reader_intro?: string;
+    reader_links?: { id: string; title: string; reason: string }[];
     aliases?: string[];
     family_tracks?: string[];
     model_comparisons?: ModelGenerationComparison[];

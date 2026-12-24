@@ -57,6 +57,7 @@ function publicBuild(): Plugin {
 export default defineConfig(({ mode }) => ({
     ...(mode === 'public-static' ? { base: './', publicDir: false,
         build: { sourcemap: false, license: { fileName: 'LICENSES.txt' } } } : {}),
+    ...(mode === 'test' ? { test: { env: { MODE: 'public-static' } } } : {}),
     plugins: [{
         name: 'atlas-brand',
         transformIndexHtml: {
@@ -65,6 +66,6 @@ export default defineConfig(({ mode }) => ({
                 .replace('%ATLAS_TITLE%', brand.title)
                 .replace('%ATLAS_DESCRIPTION%', brand.description),
         },
-    }, react(), tailwind(), ...(mode === 'public-static' ? [publicBuild()] : [])],
+    }, react(), tailwind(), ...(mode === 'public-static' || mode === 'test' ? [publicBuild()] : [])],
     server: { host: '127.0.0.1', proxy: { '/api': 'http://127.0.0.1:8765' } },
 }));

@@ -366,6 +366,7 @@ export function KnowledgeReading() {
     }, [chapters, selected]);
     if (!article) return <section className="atlas-section"><h1>本版未收录该知识条目</h1><Link to="/">返回演化总览</Link></section>;
     const isProfile = article.reading_mode==='profile';
+    const recommendations = article.reader_links?.filter(link => knowledgeById.has(link.id)) ?? [];
     const related = relatedReadings(article);
     const groups = new Map<string, typeof related>();
     for (const edge of related) {
@@ -397,6 +398,7 @@ export function KnowledgeReading() {
                     labels={knowledgeLabels} current={article.id}/>}
             </nav>
             <h1>{article.title}</h1>
+            {article.reader_intro && <p className="atlas-study-lead" data-testid="reading-intro">{article.reader_intro}</p>}
             {article.english !== article.title && <p lang="en" className="atlas-detail-en">{article.english}</p>}
             <p className="atlas-reading-meta">
                 {article.domain}{article.organization && ' · ' + article.organization}{article.period && ' · ' + article.period}
@@ -406,7 +408,7 @@ export function KnowledgeReading() {
                 <ResearchLink to={productPagePath(profile.id)}>产品主页</ResearchLink>
                 <ResearchLink to={productPagePath(profile.id, { tab: 'updates' })}>产品更新</ResearchLink>
             </div>}
-            {!isProfile && (article.guide || article.depth) && <p className="atlas-study-lead">
+            {!article.reader_intro && !isProfile && (article.guide || article.depth) && <p className="atlas-study-lead">
                 {article.guide?.comparison?.question ?? article.guide?.question ?? familyIntroductions[article.id] ?? article.depth?.lead}
             </p>}
             {!!article.depth?.prerequisites.length && <p className="atlas-study-prerequisites">前置阅读
@@ -517,6 +519,13 @@ export function KnowledgeReading() {
         {!!article.model_comparisons?.length && <FamilyComparisons article={article} />}
         {article.family_tracks && <FamilyGenerations article={article} />}
         {!!article.observations?.length && <FieldObservations key={article.id + (field ?? '')} article={article} initialQuery={field ?? ''} />}
+        {!!recommendations.length && <section data-testid="reading-recommendations">
+            <h2>推荐阅读</h2>
+            <ul className="atlas-reading-relations">{recommendations.map(link => <li key={link.id}>
+                <ResearchLink to={knowledgePath(link.id)}>{link.title}</ResearchLink>
+                <p>{link.reason}</p>
+            </li>)}</ul>
+        </section>}
         {!!related.length && <section data-testid="knowledge-relations">
             <h2>知识关系</h2><ul className="atlas-reading-relations">{[...groups.values()].slice(0, relationsOpen ? undefined : 8)
                 .map(rows => {
