@@ -233,13 +233,13 @@ const labelModes: [LabelMode, string][] = [['smart', '智能标签'], ['all', '�
 export function AtlasTimeline({ nodes, tracks, years, selection, onSelect, relations = [], label, testId,
     preserveTracks = false, activityWindow, highlights = false, historyControls = false, initialYear, focusNode,
     presets, rememberKey, children, hideEmptyTracks = false, compactControls = false, compactLanes = false,
-    importantLabelsOnly = false, advanced }: {
+    advanced }: {
     nodes: AtlasNode[]; tracks: DisplayTrack[]; years: [number, number]; selection?: string;
     onSelect: SelectAtlasNode; relations?: AtlasRelation[]; label: string; testId: string;
     preserveTracks?: boolean; activityWindow?: [string, string]; highlights?: boolean; children?: React.ReactNode;
     historyControls?: boolean; initialYear?: number; focusNode?: { id: string };
     presets?: [string, number][]; rememberKey?: string;
-    hideEmptyTracks?: boolean; compactControls?: boolean; compactLanes?: boolean; importantLabelsOnly?: boolean; advanced?: React.ReactNode;
+    hideEmptyTracks?: boolean; compactControls?: boolean; compactLanes?: boolean; advanced?: React.ReactNode;
 }) {
     const rangeKey = rememberKey ? JSON.stringify([rememberKey, years]) : '';
     const [zoom, setZoom] = useState<[number, number]>(() => rememberedRanges.get(rangeKey) ??
@@ -293,7 +293,7 @@ export function AtlasTimeline({ nodes, tracks, years, selection, onSelect, relat
     const lanes = tracks.filter(track => preserveTracks || usedLanes.has(track.id));
     const plotWidth = Math.max(76, width - timelineGrid.left - timelineGrid.right);
     const layout = layoutTimeline(lanes, visible, { min: first, max: last, width: plotWidth, mode, selected: selection, measure,
-        primaryOnly: historyControls && last - first > 4, compactLanes, importantLabelsOnly });
+        primaryOnly: historyControls && last - first > 4, compactLanes, importantLabelsOnly: true });
     const clusters = layout.markers.filter(marker => marker.members.length > 1);
     const expanded = openCluster === 'all' ? clusters : clusters.filter(marker => marker.id === openCluster);
     const markerByNode = new Map(layout.markers.filter(marker => marker.members.length === 1).map(marker => [marker.id, marker]));
@@ -428,7 +428,7 @@ export function AtlasTimeline({ nodes, tracks, years, selection, onSelect, relat
     </form>;
     const labels = showPlot && <div className="atlas-tabs" role="group" aria-label="图表标签">{labelModes.map(([value, text]) =>
         <button key={value} type="button" aria-pressed={mode === value} onClick={() => setMode(value)}>{text}</button>)}</div>;
-    const mobilePoints = [...new Map([...visible].sort((a,b) =>
+    const mobilePoints = [...new Map(visible.filter(({ node }) => nodeImportance(node)).sort((a,b) =>
         labelPriority(b.node) - labelPriority(a.node) || b.time - a.time).reverse()
         .map(point => [point.lane, point])).values()].sort((a,b) => b.time - a.time).slice(0, 5);
     return <div className={compactControls ? "atlas-time-surface atlas-quick-timeline" : "atlas-time-surface"}
