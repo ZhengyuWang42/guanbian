@@ -71,7 +71,7 @@ export function Paradigms({ compact = false, prefix = 'paradigm' }: { compact?: 
                     <button type="button" aria-pressed={featured} onClick={() => updateScope('focus', 'important')}>仅显示重要里程碑</button>
                     <button type="button" aria-pressed={allTracks} onClick={() => updateScope('tracks', allTracks ? '' : 'all')}>全部轨道</button>
                 </div>
-                <AtlasTimeline nodes={dated} tracks={timelineTracks} years={historyYears}
+                <AtlasTimeline importantLabelsOnly nodes={dated} tracks={timelineTracks} years={historyYears}
                     historyControls={!compact} initialYear={2003} rememberKey="technology" hideEmptyTracks compactControls={!compact}
                     presets={[[ '现代 AI · 2003 至今', 2003 ], [ 'LLM 时代 · 2017 至今', 2017 ]]}
                     activityWindow={activity ? [activity.start_date, activity.end_date] : undefined}

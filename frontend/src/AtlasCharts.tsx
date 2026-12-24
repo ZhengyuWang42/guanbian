@@ -233,13 +233,13 @@ const labelModes: [LabelMode, string][] = [['smart', '智能标签'], ['all', '�
 export function AtlasTimeline({ nodes, tracks, years, selection, onSelect, relations = [], label, testId,
     preserveTracks = false, activityWindow, highlights = false, historyControls = false, initialYear, focusNode,
     presets, rememberKey, children, hideEmptyTracks = false, compactControls = false, compactLanes = false,
-    advanced }: {
+    importantLabelsOnly = false, advanced }: {
     nodes: AtlasNode[]; tracks: DisplayTrack[]; years: [number, number]; selection?: string;
     onSelect: SelectAtlasNode; relations?: AtlasRelation[]; label: string; testId: string;
     preserveTracks?: boolean; activityWindow?: [string, string]; highlights?: boolean; children?: React.ReactNode;
     historyControls?: boolean; initialYear?: number; focusNode?: { id: string };
     presets?: [string, number][]; rememberKey?: string;
-    hideEmptyTracks?: boolean; compactControls?: boolean; compactLanes?: boolean; advanced?: React.ReactNode;
+    hideEmptyTracks?: boolean; compactControls?: boolean; compactLanes?: boolean; importantLabelsOnly?: boolean; advanced?: React.ReactNode;
 }) {
     const rangeKey = rememberKey ? JSON.stringify([rememberKey, years]) : '';
     const [zoom, setZoom] = useState<[number, number]>(() => rememberedRanges.get(rangeKey) ??
@@ -293,7 +293,7 @@ export function AtlasTimeline({ nodes, tracks, years, selection, onSelect, relat
     const lanes = tracks.filter(track => preserveTracks || usedLanes.has(track.id));
     const plotWidth = Math.max(76, width - timelineGrid.left - timelineGrid.right);
     const layout = layoutTimeline(lanes, visible, { min: first, max: last, width: plotWidth, mode, selected: selection, measure,
-        primaryOnly: historyControls && last - first > 4, compactLanes });
+        primaryOnly: historyControls && last - first > 4, compactLanes, importantLabelsOnly });
     const clusters = layout.markers.filter(marker => marker.members.length > 1);
     const expanded = openCluster === 'all' ? clusters : clusters.filter(marker => marker.id === openCluster);
     const markerByNode = new Map(layout.markers.filter(marker => marker.members.length === 1).map(marker => [marker.id, marker]));

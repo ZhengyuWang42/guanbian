@@ -147,7 +147,7 @@ function fitText(text: string, maxWidth: number, measure: (text: string) => numb
 }
 
 function placeLabels(markers: TimelineMarker[], width: number, mode: LabelMode, selected: string | undefined,
-    count: number, measure: MeasureLabel, primaryOnly: boolean) {
+    count: number, measure: MeasureLabel, primaryOnly: boolean, importantLabelsOnly: boolean) {
     if (mode === 'points' || markers.length === 0) return 0;
     const top = Math.min(...markers.map(marker => marker.y)) - 18;
     const bottom = Math.max(...markers.map(marker => marker.y)) + 19;
@@ -155,12 +155,15 @@ function placeLabels(markers: TimelineMarker[], width: number, mode: LabelMode, 
         [top, bottom, top - textRowHeight, bottom + textRowHeight, top - 2 * textRowHeight,
             bottom + 2 * textRowHeight, top - 3 * textRowHeight, bottom + 3 * textRowHeight])
         .map(y => ({ y, occupied: [] as [number, number][] }));
-    const candidates = markers.map(marker => {
-        const chosen = marker.members.find(point => point.node.id === selected);
-        const representative = chosen ?? marker.members.reduce((best, point) =>
+    const candidates = markers.flatMap(marker => {
+        const eligible = mode === 'smart' && importantLabelsOnly
+            ? marker.members.filter(point => nodeImportance(point.node)) : marker.members;
+        if (!eligible.length) return [];
+        const chosen = eligible.find(point => point.node.id === selected);
+        const representative = chosen ?? eligible.reduce((best, point) =>
             labelPriority(point.node) > labelPriority(best.node) ? point : best);
         const priority = chosen ? 100 : labelPriority(representative.node);
-        return { marker, representative, priority };
+        return [{ marker, representative, priority }];
     }).sort((a, b) => b.priority - a.priority || b.representative.time - a.representative.time);
     const sparse = count <= 5 || width / count >= 130;
     let shown = 0;
@@ -191,7 +194,7 @@ function placeLabels(markers: TimelineMarker[], width: number, mode: LabelMode, 
 
 export function layoutTimeline(tracks: DisplayTrack[], points: TimedNode[], options: {
     min: number; max: number; width: number; mode: LabelMode;
-    selected?: string; measure: MeasureLabel; primaryOnly?: boolean; compactLanes?: boolean;
+    selected?: string; measure: MeasureLabel; primaryOnly?: boolean; compactLanes?: boolean; importantLabelsOnly?: boolean;
 }) {
     const { min, max, width, mode, selected, measure, primaryOnly = false, compactLanes = false } = options;
     const offsetsForMarkers = compactLanes && mode === 'smart' ? [0, -12, 12] : markerRows;
@@ -217,7 +220,7 @@ export function layoutTimeline(tracks: DisplayTrack[], points: TimedNode[], opti
             arranged.push(marker);
             previous[available] = marker;
         }
-        labelCount += placeLabels(arranged, width, mode, selected, local.length, measure, primaryOnly);
+        labelCount += placeLabels(arranged, width, mode, selected, local.length, measure, primaryOnly, !!options.importantLabelsOnly);
         const offsets = arranged.flatMap(marker => [marker.y - 12, marker.y + 12,
             ...(marker.label ? [marker.label.y - 11, marker.label.y + 11] : [])]);
         const above = Math.max(23, -Math.min(0, ...offsets) + 5);
