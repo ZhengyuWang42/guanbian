@@ -62,7 +62,7 @@ function Timeline({ items, years, selected, onSelect, reset, scope }: {
                     milestone_id: milestone.milestone_id, milestone,
                     itemStyle: { color: history.phases.find(p => p.id === milestone.phase)!.color,
                         borderWidth: milestone.milestone_id === selected ? 3 : 1, borderColor: '#fff' },
-                    label: { show: true, formatter: milestone.short_label, position: 'top', fontSize: timelineLabelSize,
+                    label: { show: important, formatter: milestone.short_label, position: 'top', fontSize: timelineLabelSize,
                         ...nodeLabelStyle(important), distance: 10, padding: [0, 5], width: 145,
                         overflow: 'truncate', align: fraction > .96 ? 'right' : fraction < .04 ? 'left' : 'center' },
                 };
