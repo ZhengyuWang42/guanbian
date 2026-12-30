@@ -298,7 +298,10 @@
 .atlas-study-toc li { break-inside: avoid; }
 .atlas-study-toc button { text-align: left; }
 .atlas-study-prerequisites, .atlas-study-citations { font-size: .86rem; color: #6e5b4e; }
-.atlas-study-citations a, .atlas-study-prerequisites a { display: inline-block; margin-left: .65rem; }
+.atlas-study-prerequisites a { display: inline-block; margin-left: .65rem; }
+.atlas-study-citations { overflow-wrap: anywhere; }
+.atlas-study-citations ul { list-style: disc; padding-inline-start: 1.15rem; margin: .35rem 0 .75rem; }
+.atlas-study-citations li + li { margin-block-start: .35rem; }
 .atlas-reading .atlas-study-chapter { margin-top: 2rem; scroll-margin-top: 1rem; }
 .atlas-reading .atlas-study-chapter h2 { font-size: 1.34rem; border-bottom: 1px solid #e6dacb; padding: 0 0 .38rem; }
 .atlas-reading .atlas-study-chapter p { margin: .72rem 0; }

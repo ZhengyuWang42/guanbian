@@ -52,7 +52,6 @@
 }
 @media(prefers-reduced-motion:reduce) { .reading-guide * { transition:none } }
 
-#reading-top .atlas-study-citations a { display:block; margin:.5em 0; }
 #reading-top a { overflow-wrap:anywhere; }
 .rg-check { margin:1.6rem 0; padding:clamp(1rem,3vw,1.6rem); background:#f2f6f2; border:1px solid #c7d7cd; border-radius:14px; }
 .rg-check small,.rg-check strong { color:#235448; font-weight:700; }

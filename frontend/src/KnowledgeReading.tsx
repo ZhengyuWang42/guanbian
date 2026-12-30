@@ -1,3 +1,4 @@
+import { BibliographyLink } from './BibliographyLink';
 import { useEffect, useState } from 'react';
 import { GuidePicker, ReadingGuide, QuickCheck } from './ReadingGuide';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
@@ -13,6 +14,22 @@ import { productPagePath } from './product-history';
 import { useAtlasViewState } from './view-state';
 import { knowledge, knowledgeById, knowledgeLabels, knowledgePath, nodePath, readings, relatedReadings, readingTarget, stopPath,
     levelLabels, type KnowledgeArticle, type KnowledgeKind, type ReadingBlock } from './knowledge';
+
+function ChapterBibliography({ citations, sources }: { citations: string[]; sources: KnowledgeArticle['sources'] }) {
+    const references = Array.from(new Set(citations)).flatMap(key => {
+        const source = sources.find(ref => ref.key === key) ?? knowledge?.external[key];
+        return source?.display_title ? [{ key, source }] : [];
+    });
+    if (!references.length) return null;
+
+    return <div className="atlas-study-citations">
+        <p>本节出处</p>
+        <ul>{references.map(({ key, source }) => <li key={key}>
+            <BibliographyLink url={source.url} accessStatus={source.access_status}>{source.display_title}</BibliographyLink>
+            {source.section_locator?.trim() && <span> · {source.section_locator.trim()}</span>}
+        </li>)}</ul>
+    </div>;
+}
 
 const sections = ['背景与问题', '原理与变化', '应用与影响', '研究边界'];
 const lineageRoots = [
@@ -265,7 +282,9 @@ function FamilyComparisons({ article }: { article: KnowledgeArticle }) {
                 <Link to={'/models?' + query} state={{ from: knowledgePath(article.id) }}>{comparison.title}</Link>
                 <p>{comparison.summary}</p>
                 {article.sources.filter(ref => comparison.citations.includes(ref.key)).map(ref =>
-                    <small key={ref.key}><ExternalLink url={ref.url}>{ref.display_title}</ExternalLink>{' '}</small>)}
+                    <small key={ref.key}><BibliographyLink url={ref.url} accessStatus={ref.access_status}>
+                        {ref.display_title}
+                    </BibliographyLink>{' '}</small>)}
             </li>;
         })}</ul>
     </section>;
@@ -288,7 +307,7 @@ function FieldObservations({ article, initialQuery }: { article: KnowledgeArticl
             const source = knowledge?.external[obs.source];
             return <div key={index}><dt>{obs.field}</dt><dd>{obs.value}{obs.unit && ' · ' + obs.unit}
                 <small>{[obs.scope, obs.observed_at?.slice(0, 10), obs.date_role, obs.citation_status].filter(Boolean).join(' · ')}</small>
-                {source && <ExternalLink url={source.url}>{source.publisher}</ExternalLink>}
+                {source && <BibliographyLink url={source.url} accessStatus={source.access_status}>{source.publisher}</BibliographyLink>}
                 {obs.model_node && <> · <Link to={nodePath('model', obs.model_node)}>对应目录节点</Link></>}
                 {obs.citations?.map((citation, i) => <span key={i}>
                     {' · '}<ExternalLink url={citation.url}>{citation.kind || '上游出处 ' + (i + 1)}</ExternalLink>
@@ -477,12 +496,7 @@ export function KnowledgeReading() {
                 tabIndex={-1} className="atlas-study-chapter">
                 <h2>{chapter.title}</h2>
                 {chapter.blocks.map((block, j) => <Block block={block} key={j} />)}
-                {!!chapter.citations.length && <p className="atlas-study-citations">本节出处
-                    {chapter.citations.flatMap(key => {
-                        const source = article.sources.find(ref => ref.key === key) ?? knowledge?.external[key];
-                        return source ? [<ExternalLink url={source.url} key={key}>{source.display_title}</ExternalLink>] : [];
-                    })}
-                </p>}
+                <ChapterBibliography citations={chapter.citations} sources={article.sources} />
                 {!!chapter.model_nodes?.length && <div className="atlas-research-links" aria-label="本节型号">
                     {chapter.model_nodes.map(id => {
                         const node = modelEvolution.items.find(item => item.id === id);
@@ -544,18 +558,24 @@ export function KnowledgeReading() {
         </section>}
         <ReadingResearch articleId={article.id} />
         {!!article.sources.length && <section>
-            <h2>{article.sources.some(s=>s.key==='turing-computable') ? '原始出处' : '原始论文和资料'}</h2><ul>{article.sources.map(source => <li key={source.key}>
-                <ExternalLink url={source.url}>{source.display_title}</ExternalLink>{!source.display_title.startsWith('[') && <small> · {source.publisher} · {source.kind}</small>}
-                {source.verification_note && <small> · 2026-12-22 核对时{source.verification_note}</small>}
-                {!source.verification_note && source.access_status && source.access_status !== 'accessed' && <small> · 待取得原件或核对访问状态</small>}
-                {source.section_locator && <small> · {source.section_locator}</small>}
-                {source.reading_extent && <small> · {source.reading_extent}</small>}
-            </li>)}</ul>
+            <h2>{article.sources.some(s=>s.key==='turing-computable') ? '原始出处' : '原始论文和资料'}</h2><ul>{article.sources.map(source => {
+                const note = source.verification_note?.trim();
+                const locator = source.section_locator?.trim();
+                return <li key={source.key}>
+                    <BibliographyLink url={source.url} accessStatus={source.access_status}>{source.display_title}</BibliographyLink>
+                    {!source.display_title.startsWith('[') && <small> · {source.publisher} · {source.kind}</small>}
+                    {note && <small> · {note}</small>}
+                    {!note && source.access_status && source.access_status !== 'accessed' && <small> · 待取得原件或核对访问状态</small>}
+                    {locator && !note?.includes(locator) && <small> · {locator}</small>}
+                    {source.reading_extent && <small> · {source.reading_extent}</small>}
+                </li>;
+            })}</ul>
         </section>}
         {!!article.external.length && <section>
             <h2>外部对账与署名</h2><ul>{article.external.map(key => {
                 const source = knowledge?.external[key];
-                return source && <li key={key}><ExternalLink url={source.url}>{source.display_title}</ExternalLink>
+                return source && <li key={key}>
+                    <BibliographyLink url={source.url} accessStatus={source.access_status}>{source.display_title}</BibliographyLink>
                     <small> · {source.homepage ? <ExternalLink url={source.homepage}>{source.publisher}</ExternalLink> : source.publisher}
                         {' · '}{source.license_url ? <ExternalLink url={source.license_url}>{source.license}</ExternalLink> : source.license}</small></li>;
             })}</ul>
